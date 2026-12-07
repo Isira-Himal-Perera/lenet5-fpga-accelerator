@@ -1,6 +1,6 @@
 # LeNet-5 FPGA Accelerator (Intel Cyclone V)
 
-Hardware accelerator for the LeNet-5 convolutional neural network implemented in SystemVerilog for an Intel Cyclone V FPGA, featuring fixed-point quantization, cycle-accurate verification testbenches, and a Python golden reference model.
+Hardware accelerator for the LeNet-5 convolutional neural network implemented in SystemVerilog for an Intel Cyclone V FPGA to classify **32×32 grayscale digit images (`0`–`9`)**, featuring fixed-point quantization, cycle-accurate verification testbenches, and a Python golden reference model.
 
 ## Repository Layout
 - `docs/` — Architecture diagrams, fixed-point specifications, and synthesis/timing reports

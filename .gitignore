@@ -22,7 +22,9 @@ xsim.dir/
 *.log
 *.jou
 
-# Python & environment
+# Python, datasets & model checkpoints
+sw/data/
+sw/checkpoints/
 __pycache__/
 *.py[cod]
 .venv/
