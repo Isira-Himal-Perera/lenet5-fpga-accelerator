@@ -1,0 +1,35 @@
+# Quartus Prime build & programming artifacts
+db/
+incremental_db/
+output_files/
+*.sof
+*.pof
+*.jic
+*.qws
+*.sld
+*.htm
+*.rpt
+*.summary
+*.done
+
+# Simulation artifacts (Questa / ModelSim / GTKWave / xvlog)
+work/
+vsim.wlf
+transcript
+*.vcd
+*.fst
+xsim.dir/
+*.log
+*.jou
+
+# Python & environment
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# OS & editor
+.DS_Store
+Thumbs.db
