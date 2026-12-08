@@ -35,3 +35,11 @@ venv/
 # OS & editor
 .DS_Store
 Thumbs.db
+
+**/simulation/
+**/_lib*_0.*
+**/exempt*
+**/dulist
+**/.viscom_elab_file
+**/.env_list_file
+**/_info
