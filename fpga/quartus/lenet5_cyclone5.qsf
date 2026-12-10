@@ -74,6 +74,7 @@ set_instance_assignment -name PARTITION_HIERARCHY root_partition -to | -section_
 set_global_assignment -name EDA_TEST_BENCH_FILE ../../sim/tb/tb_mac.sv -section_id tb_mac
 set_global_assignment -name EDA_TEST_BENCH_FILE ../../sim/tb/tb_line_buffer_5x5.sv -section_id tb_line_buffer_5x5
 set_global_assignment -name EDA_TEST_BENCH_FILE ../../sim/tb/tb_pool_2x2.sv -section_id tb_pool_2x2
+set_global_assignment -name SYSTEMVERILOG_FILE ../../rtl/layers/fc2.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../rtl/layers/pool2.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../rtl/layers/pool1.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../rtl/layers/fc1.sv
