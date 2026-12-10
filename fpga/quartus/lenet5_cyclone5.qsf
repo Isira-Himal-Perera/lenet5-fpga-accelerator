@@ -64,9 +64,6 @@ set_global_assignment -name EDA_TEST_BENCH_MODULE_NAME tb_mac -section_id tb_mac
 set_global_assignment -name EDA_TEST_BENCH_NAME tb_line_buffer_5x5 -section_id eda_simulation
 set_global_assignment -name EDA_DESIGN_INSTANCE_NAME NA -section_id tb_line_buffer_5x5
 set_global_assignment -name EDA_TEST_BENCH_MODULE_NAME tb_line_buffer_5x5 -section_id tb_line_buffer_5x5
-set_global_assignment -name SYSTEMVERILOG_FILE ../../rtl/layers/pool_2x2.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../rtl/common/line_buffer_5x5.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../rtl/common/mac.sv
 set_global_assignment -name EDA_TEST_BENCH_NAME tb_pool_2x2 -section_id eda_simulation
 set_global_assignment -name EDA_DESIGN_INSTANCE_NAME NA -section_id tb_pool_2x2
 set_global_assignment -name EDA_TEST_BENCH_MODULE_NAME tb_pool_2x2 -section_id tb_pool_2x2
@@ -77,3 +74,12 @@ set_instance_assignment -name PARTITION_HIERARCHY root_partition -to | -section_
 set_global_assignment -name EDA_TEST_BENCH_FILE ../../sim/tb/tb_mac.sv -section_id tb_mac
 set_global_assignment -name EDA_TEST_BENCH_FILE ../../sim/tb/tb_line_buffer_5x5.sv -section_id tb_line_buffer_5x5
 set_global_assignment -name EDA_TEST_BENCH_FILE ../../sim/tb/tb_pool_2x2.sv -section_id tb_pool_2x2
+set_global_assignment -name SYSTEMVERILOG_FILE ../../rtl/layers/pool2.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../rtl/layers/pool1.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../rtl/layers/fc1.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../rtl/layers/conv2.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../rtl/layers/conv1.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../rtl/common/pool_2x2.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../rtl/common/feature_map_buffer.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../rtl/common/line_buffer_5x5.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../rtl/common/mac.sv
