@@ -1,0 +1,29 @@
+# Quartus
+db/
+incremental_db/
+output_files/
+simulation/
+*.qws
+*.qdf
+*.sof
+*.pof
+*.jdi
+*.smsg
+
+# Verilator
+obj_dir/
+vectors/
+*.vcd
+*.fst
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Temporary files
+*.log
+*.bak
+*.backup
+*.original
+interrupted_*/

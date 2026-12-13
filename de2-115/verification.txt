@@ -1,0 +1,16 @@
+PASS 1012 signed argmax cases including ties and extreme values
+- S i m u l a t i o n   R e p o r t: Verilator 5.54
+PASS image 0 digit 7 cycles 10334
+PASS image 1 digit 2 cycles 10334
+PASS image 2 digit 1 cycles 10334
+PASS image 3 digit 0 cycles 10334
+PASS image 4 digit 4 cycles 10334
+PASS image 5 digit 1 cycles 10334
+PASS image 6 digit 4 cycles 10334
+PASS image 7 digit 9 cycles 10334
+PASS image 8 digit 5 cycles 10334
+PASS image 9 digit 9 cycles 10334
+- S i m u l a t i o n   R e p o r t: Verilator 5.54
+UART core cycles 10335
+PASS UART image, header, digit, ten logits and 1576 map bytes
+- S i m u l a t i o n   R e p o r t: Verilator 5.54

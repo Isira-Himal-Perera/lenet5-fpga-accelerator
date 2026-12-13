@@ -1,0 +1,95 @@
+// Each ROM word holds one coefficient for each parallel output neuron.
+// Synchronous ROM read -> registered product -> lane accumulator.
+module dense #(parameter N=400, O=120, LANES=8, M=5084164,
+               parameter WF="rom/fc1.hex", BF="../sw/export/fc1_bias.hex")(
+    input logic clk,rst_n,start,
+    output wire [$clog2(N)-1:0] addr,
+    input logic [7:0] activation,
+    output wire [O*8-1:0] features,
+    output wire [O*32-1:0] scores,
+    output logic done
+);
+    localparam GROUPS=(O+LANES-1)/LANES;
+    logic [LANES*8-1:0] weights[0:GROUPS*N-1], word_q;
+    logic signed [31:0] bias[0:O-1];
+    initial begin
+        $readmemh(WF,weights);
+        $readmemh(BF,bias);
+    end
+    typedef enum logic[2:0] {IDLE,ISSUE,DRAIN,BIAS_SUM,SCALE,WRITE,NEXT_GROUP} state_t;
+    state_t state;
+    logic [$clog2(N)-1:0] term;
+    logic [$clog2(GROUPS+1)-1:0] group_id;
+    logic [$clog2(GROUPS*N)-1:0] weight_addr;
+    logic [7:0] pixel_q;
+    logic valid1,valid2,last1,last2;
+    assign addr=term;
+    always_ff @(posedge clk) begin
+        word_q<=weights[weight_addr];
+        pixel_q<=activation;
+    end
+    always_ff @(posedge clk or negedge rst_n) begin
+        if(!rst_n) begin
+            state<=IDLE; done<=0; term<=0; group_id<=0; weight_addr<=0;
+            valid1<=0; valid2<=0; last1<=0; last2<=0;
+        end else begin
+            done<=0;
+            valid1<=state==ISSUE;
+            valid2<=valid1;
+            last1<=term==N-1;
+            last2<=last1;
+            case(state)
+                IDLE: if(start) begin
+                    group_id<=0; term<=0; weight_addr<=0; state<=ISSUE;
+                end
+                ISSUE: begin
+                    weight_addr<=weight_addr+1'b1;
+                    if(term==N-1) state<=DRAIN;
+                    else term<=term+1'b1;
+                end
+                DRAIN: if(valid2 && last2) state<=BIAS_SUM;
+                BIAS_SUM: state<=SCALE;
+                SCALE: state<=WRITE;
+                WRITE: state<=NEXT_GROUP;
+                NEXT_GROUP: if(group_id==GROUPS-1) begin done<=1; state<=IDLE; end
+                    else begin group_id<=group_id+1'b1; term<=0; state<=ISSUE; end
+                default: state<=IDLE;
+            endcase
+        end
+    end
+    genvar l,o;
+    generate
+    for(l=0;l<LANES;l=l+1) begin: lane
+        logic signed [16:0] product;
+        logic signed [31:0] acc;
+        always_ff @(posedge clk) begin
+            product<=$signed({1'b0,pixel_q})*$signed(word_q[8*l+:8]);
+            if(state==IDLE || state==NEXT_GROUP) acc<=0;
+            else if(valid2) acc<=acc+product;
+        end
+        // The group stays fixed from ISSUE through WRITE. Prefetch its bias
+        // during ISSUE. The final product enters acc on the last DRAIN edge.
+        logic signed [31:0] bias_q, value;
+        logic signed [63:0] scaled;
+        always_ff @(posedge clk) begin
+            if(state==ISSUE) bias_q<=bias[group_id*LANES+l];
+            if(state==BIAS_SUM) value<=acc+bias_q;
+            if(state==SCALE) scaled<=value*$signed(M);
+        end
+        // Nearest-even rounding, followed by ReLU and unsigned saturation.
+        wire [31:0] rounded=scaled[63:32]+
+            ((scaled[31:0]>32'h80000000) ||
+             (scaled[31:0]==32'h80000000 && scaled[32]));
+        for(o=l;o<O;o=o+LANES) begin: neuron
+            logic [7:0] feature;
+            logic [31:0] score;
+            always_ff @(posedge clk) if(state==WRITE && group_id==o/LANES) begin
+                score<=value;
+                feature<=(value<=0) ? 8'd0 : (rounded>255) ? 8'd255 : rounded[7:0];
+            end
+            assign features[o*8+:8]=feature;
+            assign scores[o*32+:32]=score;
+        end
+    end
+    endgenerate
+endmodule

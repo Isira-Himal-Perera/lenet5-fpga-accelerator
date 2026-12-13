@@ -1,0 +1,29 @@
+set_global_assignment -name FAMILY "Cyclone IV E"
+set_global_assignment -name DEVICE EP4CE115F29C7
+set_global_assignment -name TOP_LEVEL_ENTITY board
+set_global_assignment -name PROJECT_OUTPUT_DIRECTORY output_files
+set_global_assignment -name SDC_FILE board.sdc
+set_global_assignment -name RESERVE_ALL_UNUSED_PINS "AS INPUT TRI-STATED"
+set_global_assignment -name OPTIMIZATION_TECHNIQUE SPEED
+set_location_assignment PIN_Y2 -to CLOCK_50
+set_location_assignment PIN_M23 -to KEY0
+set_location_assignment PIN_G12 -to UART_RXD
+set_location_assignment PIN_G9 -to UART_TXD
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to CLOCK_50
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to KEY0
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to UART_RXD
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to UART_TXD
+set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/common/line_buffer_5x5.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/common/pool_2x2.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/layers/conv1.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/layers/conv2.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/conv_stage.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/dense.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/core.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/lenet_io_bridge.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/uart_8n1.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/board.sv
+
+set_global_assignment -name LAST_QUARTUS_VERSION "23.1std.1 Lite Edition"
+set_global_assignment -name RESERVE_ALL_UNUSED_PINS_NO_OUTPUT_GND "AS INPUT TRI-STATED"
+set_global_assignment -name NUM_PARALLEL_PROCESSORS 6
