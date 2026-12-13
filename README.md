@@ -1,15 +1,212 @@
-# LeNet-5 FPGA Accelerator (Intel Cyclone V)
+# LeNet-5 on the Terasic DE2-115
 
-Hardware accelerator for the LeNet-5 convolutional neural network implemented in SystemVerilog for an Intel Cyclone V FPGA to classify **32×32 grayscale digit images (`0`–`9`)**, featuring fixed-point quantization, cycle-accurate verification testbenches, and a Python golden reference model.
+Classify a handwritten digit, inspect all ten class scores and view the feature maps after both pooling layers. Start with the Python app on a laptop. The same images can then be checked against the SystemVerilog accelerator.
 
-## Repository Layout
+**Branch** `dulana-de2-115` · **Revision** V5 · **FPGA** Cyclone IV E EP4CE115F29C7N
+
+[Ubuntu](#ubuntu) · [Windows](#windows) · [First prediction](#first-prediction) · [RTL simulation](#rtl-simulation) · [Quartus](#quartus) · [Board test](#board-test) · [Results](#results)
+
+> [!IMPORTANT]
+> **V5 passes the bundled simulations and fits the device.** The slow 85 °C timing model misses the 50 MHz target by 0.369 ns. Physical board validation is pending. Use this revision for simulation and timing analysis. Confirm timing closure and review I/O assignments before deploying a build at 50 MHz.
+
+| Goal | Tools | Board needed? |
+|---|---|---|
+| Draw a digit or load a sample | Python 3, Tk, NumPy, Pillow, pyserial | No |
+| Verify the RTL and serial protocol | Verilator 5, Bash, Make, C++ compiler | No |
+| Measure fitted resources and timing | Quartus Prime Lite 23.1 with Cyclone IV E support | No |
+| Compare physical FPGA results with Python | DE2-115, USB-Blaster and RS-232 connection | Yes |
+
+**Working directory:** [`de2-115/de2`](de2-115/de2). Clone the whole branch. The project reads [shared RTL](de2-115/rtl) and [exported weights and samples](de2-115/sw/export) through relative paths. The top-level `fpga/` directory belongs to the original Cyclone V project.
+
+## Ubuntu
+
+These commands target Ubuntu 24.04. For a fresh checkout, open a terminal and run the following.
+
+```bash
+sudo apt update
+sudo apt install -y git python3-venv python3-tk verilator build-essential
+mkdir -p ~/Documents/DSD
+cd ~/Documents/DSD
+git clone --branch dulana-de2-115 --single-branch https://github.com/Isira-Himal-Perera/lenet5-fpga-accelerator.git
+cd lenet5-fpga-accelerator/de2-115/de2
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python model.py
+python app.py
+```
+
+Returning to an existing checkout? From the repository root run `git branch --show-current` and confirm `dulana-de2-115`. Then run `cd de2-115/de2` and `source .venv/bin/activate`. Create the environment once if needed. Close the app before using the same terminal for the next step.
+
+## Windows
+
+Use native Windows for the GUI, Quartus and physical serial port. Install [Git for Windows](https://git-scm.com/download/win) and [Python 3](https://www.python.org/downloads/windows/) with Tcl/Tk and the Python launcher. Python 3.12 is a suitable starting point.
+
+Open **PowerShell**. These commands use the virtual environment's Python directly, so no execution policy change is required.
+
+```powershell
+Set-Location $HOME
+git clone -c core.autocrlf=false --branch dulana-de2-115 --single-branch https://github.com/Isira-Himal-Perera/lenet5-fpga-accelerator.git
+Set-Location .\lenet5-fpga-accelerator\de2-115\de2
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe model.py
+.\.venv\Scripts\python.exe app.py
+```
+
+For an existing checkout, skip cloning and open PowerShell in `de2-115\de2`. If `py` is unavailable, use `python -m venv .venv` with your installed Python 3.
+
+## First prediction
+
+1. Select **Software testing** and sample **0**.
+2. Click **Load MNIST sample**, then **Run inference**.
+3. Confirm digit **7** and a class-7 score of **36,722**. The bars show signed integer scores. The highest score wins.
+4. Inspect the six 14 × 14 Pool1 maps and sixteen 5 × 5 Pool2 maps. Then draw a digit or upload an image. For dark ink on white paper, enable **Invert uploaded image** before uploading.
+
+The model check should print zero maximum score differences for all ten samples and zero activation mismatches. The GUI's CPU time measures Python execution. FPGA cycles come from RTL simulation or the board.
+
+## RTL simulation
+
+### Ubuntu terminal
+
+From `de2-115/de2` with the Python environment active, run the following.
+
+```bash
+verilator --version
+set -o pipefail
+bash test.sh 2>&1 | tee simulation.log
+grep -E '^PASS|^UART core|%Error' simulation.log
+```
+
+### Windows with WSL
+
+The bundled simulation scripts use Bash and Linux build tools. If needed, run `wsl --install -d Ubuntu-24.04` in an administrator PowerShell, restart if prompted and finish Ubuntu setup. Open the Ubuntu terminal. Use a **separate Linux checkout** to keep generated C++ files and Python environments independent.
+
+```bash
+sudo apt update
+sudo apt install -y git python3-venv verilator build-essential
+cd ~
+git clone --branch dulana-de2-115 --single-branch https://github.com/Isira-Himal-Perera/lenet5-fpga-accelerator.git
+cd lenet5-fpga-accelerator/de2-115/de2
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+verilator --version
+bash test.sh
+```
+
+Run `git rev-parse HEAD` in both checkouts and compare hashes before comparing results. Local edits do not sync automatically. Return to native PowerShell for the Windows Quartus steps.
+
+### Expected V5 results
+
+| Testbench | Pass criteria |
+|---|---|
+| `tb_argmax.sv` | 1,012 signed comparisons, including ties and extremes |
+| `tb_core.sv` | Ten images, all scores and pooled values match, 10,334 cycles per image |
+| `tb_board.sv` | UART header, digit, ten logits and 1,576 feature-map bytes match, 10,335 reported cycles |
+
+The bridge samples the registered completion signal one clock later. See the [recorded test output](de2-115/verification.txt). The ten examples check implementation consistency and do not establish full MNIST accuracy.
+
+## Quartus
+
+Install Cyclone IV E device support. Select **EP4CE115F29C7** in Quartus, top-level entity **board**, project [board.qpf](de2-115/de2/board.qpf). The input clock is 50 MHz (20 ns). Generate ROM files before compilation.
+
+### Ubuntu
+
+Make the Quartus tools available in the active terminal. Adjust the example installation path if necessary.
+
+```bash
+export PATH="$HOME/intelFPGA_lite/23.1std/quartus/bin:$PATH"
+quartus_sh --version
+bash verify_v5.sh
+```
+
+The script runs the tests, regenerates ROMs, compiles and saves `~/Downloads/lenet5_V5_reports.zip` after a successful build. It then checks timing. V5 can exit with a timing failure **after** saving the ZIP. For compilation only, use `bash build.sh` instead. If the project fails to open, inspect `build.log` first.
+
+### Windows PowerShell
+
+From the Windows checkout's `de2-115\de2` folder, adjust the path to match your installation.
+
+```powershell
+$env:Path = "C:\intelFPGA_lite\23.1std\quartus\bin64;$env:Path"
+quartus_sh --version
+.\.venv\Scripts\python.exe pack.py
+if ($LASTEXITCODE -ne 0) { throw "ROM generation failed" }
+quartus_sh --flow compile board 2>&1 | Tee-Object -FilePath build.log
+if ($LASTEXITCODE -ne 0) { throw "Check build.log" }
+Get-Content output_files\board.fit.summary
+Get-Content output_files\board.sta.summary
+Select-String -Path output_files\board.sta.rpt -Pattern 'MHz\s*;'
+Select-String -Path build.log -Pattern 'Critical Warning|Error \('
+```
+
+**GUI alternative on either OS:** Run `pack.py` with the appropriate environment Python, open `de2-115/de2/board.qpf` in Quartus, then choose **Processing → Start Compilation**.
+
+Check the Fitter resource totals, setup and hold slack at every corner, recovery, removal, pulse width, unconstrained paths and I/O warnings. A generated `output_files/board.sof` alone does not establish timing closure.
+
+## Board test
+
+Use a build verified for its actual clock. The following procedure is for hardware validation after reviewing the timing and pin reports.
+
+1. Connect board power and the USB-Blaster programming cable. Set the programming switch to RUN. In **Tools → Programmer**, select USB-Blaster and JTAG, add the matching `.sof`, tick **Program/Configure**, then click **Start**.
+2. Connect a USB-to-RS-232 adapter to the board's DB9 UART. Use the appropriate crossover for two DTE ports. A TTL-only adapter is unsuitable for DB9 RS-232 levels. The USB-Blaster handles programming and the serial adapter carries images and results.
+3. Press and release **KEY0**. Close other serial monitors. Identify the port and substitute its name below.
+
+**Ubuntu**
+
+```bash
+python -m serial.tools.list_ports
+python verify_board.py /dev/ttyUSB0
+python app.py
+```
+
+**Windows PowerShell**
+
+```powershell
+.\.venv\Scripts\python.exe -m serial.tools.list_ports
+.\.venv\Scripts\python.exe verify_board.py COM3
+.\.venv\Scripts\python.exe app.py
+```
+
+Expect ten PASS lines from the board check. In the app choose **FPGA UART**, enter the same port and repeat the sample-0 test. The link uses 115200 baud, 8N1. Record compute cycles, round-trip time and map transfer time separately.
+
+## Results
+
+| V5 metric | Recorded result |
+|---|---:|
+| Worst reported Fmax | 49.09 MHz |
+| Worst setup slack at 50 MHz | −0.369 ns |
+| Worst hold slack | +0.141 ns |
+| Logic elements | 45,573 / 114,480 |
+| Memory bits | 1,329,536 / 3,981,312 |
+| 9-bit multiplier elements | 433 / 532 |
+
+[Optimization history](de2-115/PERFORMANCE.md) · [V5 summaries](de2-115/results/v5) · [UART protocol and source files](de2-115/de2/README.md)
+
+## Troubleshooting
+
+| Symptom | Check |
+|---|---|
+| Missing weights or ROM files | Confirm the branch and working directory. Keep the sibling `sw/export` directory and rerun `pack.py`. |
+| Tkinter import fails | Install `python3-tk` on Ubuntu or enable Tcl/Tk in the Windows Python installer. |
+| Verilator rejects `--timing` | Check for Verilator 5 or later. Run the Linux scripts inside Ubuntu or WSL. |
+| Quartus cannot find the device | Install Cyclone IV E support for the same Quartus version. |
+| Linux serial permission denied | Check the port group with `ls -l /dev/ttyUSB0`. If it is `dialout`, run `sudo usermod -aG dialout "$USER"` and sign out and back in. |
+| UART timeout | Check the selected port, crossover wiring and programmed image. Release other applications using the port and press KEY0. |
+
+## Original Cyclone V project
+
+<details>
+<summary>Original repository layout and network dimensions</summary>
+
+### Repository Layout
 - `docs/` — Architecture diagrams, fixed-point specifications, and synthesis/timing reports
 - `sw/` — PyTorch/NumPy training, quantization scripts, weight `.hex`/`.mem` exporters, and golden vectors
 - `rtl/` — Synthesizable SystemVerilog RTL (`common/`, `layers/`, `top/`)
 - `sim/` — Layer-level and full-network SystemVerilog testbenches and simulation scripts
 - `fpga/` — Intel Quartus Prime project files, timing constraints (`.sdc`), and pin assignments
 
-## Network Overview (LeNet-5)
+### Network Overview (LeNet-5)
 | Layer | Operation | Input Shape | Output Shape |
 | :--- | :--- | :--- | :--- |
 | **Conv1** | 5×5 Conv (6 filters, stride 1) + Activation | 32×32×1 | 28×28×6 |
@@ -19,3 +216,5 @@ Hardware accelerator for the LeNet-5 convolutional neural network implemented in
 | **FC1** | Fully Connected (400 → 120) + Activation | 400 | 120 |
 | **FC2** | Fully Connected (120 → 84) + Activation | 120 | 84 |
 | **FC3** | Fully Connected (84 → 10) + Argmax | 84 | 10 |
+
+</details>
