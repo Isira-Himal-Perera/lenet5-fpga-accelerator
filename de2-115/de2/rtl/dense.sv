@@ -1,7 +1,7 @@
 // Each ROM word holds one coefficient for each parallel output neuron.
 // Synchronous ROM read -> registered product -> lane accumulator.
 module dense #(parameter N=400, O=120, LANES=8, M=5084164,
-               parameter WF="rom/fc1.hex", BF="../sw/export/fc1_bias.hex")(
+               parameter POOL2_ADDRESS=0, WF="rom/fc1.hex", BF="../sw/export/fc1_bias.hex")(
     input logic clk,rst_n,start,
     output wire [$clog2(N)-1:0] addr,
     input logic [7:0] activation,
@@ -23,7 +23,27 @@ module dense #(parameter N=400, O=120, LANES=8, M=5084164,
     logic [$clog2(GROUPS*N)-1:0] weight_addr;
     logic [7:0] pixel_q;
     logic valid1,valid2,last1,last2;
-    assign addr=term;
+    // FC1 issues 16 channel-major planes of 25 activations per group.
+    // The linear term still controls completion and weight sequencing.
+    generate
+        if (POOL2_ADDRESS) begin : pool2_counter
+            logic [4:0] offset;
+            logic [3:0] bank;
+            assign addr={bank,offset};
+            always_ff @(posedge clk or negedge rst_n) begin
+                if(!rst_n) begin bank<=0; offset<=0; end
+                else if(state==IDLE || state==NEXT_GROUP) begin bank<=0; offset<=0; end
+                else if(state==ISSUE && term!=N-1) begin
+                    if(offset==5'd24) begin
+                        offset<=0;
+                        bank<=bank+1'b1;
+                    end else offset<=offset+1'b1;
+                end
+            end
+        end else begin : linear_counter
+            assign addr=term;
+        end
+    endgenerate
     always_ff @(posedge clk) begin
         word_q<=weights[weight_addr];
         pixel_q<=activation;

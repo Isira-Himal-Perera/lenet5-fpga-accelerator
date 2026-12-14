@@ -1,16 +1,13 @@
-# DE2-115 accelerator · V5
+# DE2-115 accelerator · V6
 
 [Ubuntu and Windows installation guide](../README.md) · [First prediction](../README.md#first-prediction) · [Quartus build](../README.md#quartus) · [Board test](../README.md#board-test)
 
 Run commands from [de2](de2). Keep [rtl](rtl) and [sw/export](sw/export) alongside it. The Quartus project is [board.qpf](de2/board.qpf).
 
-## V5 implementation notes
+## V6 address generation
 
-V4 reached 42.10 MHz, with -3.752 ns worst setup at the 20 ns constraint. The 200 negative setup rows across the two slow corners included 198 FC1 and 2 FC2 paths from group selection to output features. The report limits how many paths are shown.
+FC1 reads 16 feature maps in channel order. A five-bit offset advances from 0 through 24 before the four-bit channel counter advances. The testbench compares every issued address with the original division and remainder calculation. The dense layers retain 24, 12 and 10 lanes.
 
-V5 fetches bias during ISSUE and registers the bias sum and scaled value before rounding. Two extra cycles per group across 5 + 7 + 1 groups add 26 cycles. The 50 MHz constraint and UART protocol remain unchanged. The map lookup uses 13 binary digits per entry instead of four hexadecimal digits. All 2048 values were checked against V4.
+Run `bash verify_v6.sh` from `de2` with the environment active. The script writes `~/Downloads/lenet5_V6_reports.zip` after compilation and checks timing.
 
-See [verification.txt](verification.txt) for simulation results. V5 requires a fresh Quartus fit. Review timing at every corner and the I/O assignment and pooling loop warnings before deployment.
-
-
-[Performance history](PERFORMANCE.md) · [V5 reports](results/v5) · [Protocol and source map](de2/README.md)
+[Simulation results](verification.txt) · [Performance history](PERFORMANCE.md) · [Quartus summaries](results/v6) · [Protocol and source map](de2/README.md)

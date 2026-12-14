@@ -32,7 +32,7 @@ module core #(parameter OVERLAP=1)(input logic clk,rst_n,image_we,input logic [9
     end
     assign debug_data=map_byte_q;
     wire [9:0] p1addr=state==IDLE ? {2'b0,location_q[7:0]} : a2;
-    wire [9:0] p2addr=state==IDLE ? {5'b0,location_q[4:0]} : a3%25;
+    wire [9:0] p2addr=state==IDLE ? {5'b0,location_q[4:0]} : {5'b0,a3[4:0]};
     wire [9:0] p1_available;
     wire feed_second=state==C2 || (OVERLAP && state==C1 && a2<p1_available);
     conv_stage #(.M(M_CONV1),.WF("rom/conv1_rows.hex"),.BF("rom/conv1_bias8.hex"))
@@ -40,7 +40,7 @@ module core #(parameter OVERLAP=1)(input logic clk,rst_n,image_we,input logic [9
     conv_stage #(.C(6),.F(16),.W(14),.M(M_CONV2),.WF("../sw/export/conv2_weights.hex"),
         .BF("../sw/export/conv2_bias.hex"))
         second(clk,frame_rst_n,feed_second,a2,p1,p2addr,p2,,c2done);
-    dense #(.LANES(24),.M(M_FC1)) fc1_engine(clk,rst_n,state==C2 && c2done,a3,p2[(a3/25)*8+:8],f1,,f1done);
+    dense #(.POOL2_ADDRESS(1),.LANES(24),.M(M_FC1)) fc1_engine(clk,rst_n,state==C2 && c2done,a3,p2[a3[8:5]*8+:8],f1,,f1done);
     dense #(.N(120),.O(84),.LANES(12),.M(M_FC2),.WF("rom/fc2.hex"),.BF("../sw/export/fc2_bias.hex"))
         fc2_engine(clk,rst_n,f1done,a4,f1[a4*8+:8],f2,,f2done);
     dense #(.N(84),.O(10),.LANES(10),.M(0),.WF("rom/fc3.hex"),.BF("../sw/export/fc3_bias.hex"))

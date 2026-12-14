@@ -2,12 +2,12 @@
 
 Classify a handwritten digit, inspect all ten class scores and view the feature maps after both pooling layers. Start with the Python app on a laptop. The same images can then be checked against the SystemVerilog accelerator.
 
-**Branch** `dulana-de2-115` · **Revision** V5 · **FPGA** Cyclone IV E EP4CE115F29C7N
+**Branch** `dulana-de2-115` · **Revision** V6 · **FPGA** Cyclone IV E EP4CE115F29C7N
 
 [Ubuntu](#ubuntu) · [Windows](#windows) · [First prediction](#first-prediction) · [RTL simulation](#rtl-simulation) · [Quartus](#quartus) · [Board test](#board-test) · [Results](#results)
 
 > [!IMPORTANT]
-> **V5 passes the bundled simulations and fits the device.** The slow 85 °C timing model misses the 50 MHz target by 0.369 ns. Physical board validation is pending. Use this revision for simulation and timing analysis. Confirm timing closure and review I/O assignments before deploying a build at 50 MHz.
+> **V6 meets the 50 MHz timing constraint across all three reported corners.** The lowest reported Fmax is 58.62 MHz. The board clock remains 50 MHz. Physical validation is pending. Review UART_TXD drive strength and the pooling loop warning before board testing.
 
 | Goal | Tools | Board needed? |
 |---|---|---|
@@ -97,7 +97,7 @@ bash test.sh
 
 Run `git rev-parse HEAD` in both checkouts and compare hashes before comparing results. Local edits do not sync automatically. Return to native PowerShell for the Windows Quartus steps.
 
-### Expected V5 results
+### Expected V6 results
 
 | Testbench | Pass criteria |
 |---|---|
@@ -118,10 +118,10 @@ Make the Quartus tools available in the active terminal. Adjust the example inst
 ```bash
 export PATH="$HOME/intelFPGA_lite/23.1std/quartus/bin:$PATH"
 quartus_sh --version
-bash verify_v5.sh
+bash verify_v6.sh
 ```
 
-The script runs the tests, regenerates ROMs, compiles and saves `~/Downloads/lenet5_V5_reports.zip` after a successful build. It then checks timing. V5 can exit with a timing failure **after** saving the ZIP. For compilation only, use `bash build.sh` instead. If the project fails to open, inspect `build.log` first.
+The script runs the tests, regenerates ROMs, compiles and saves `~/Downloads/lenet5_V6_reports.zip` after a successful build. It then checks timing. V6 can exit with a timing failure **after** saving the ZIP. For compilation only, use `bash build.sh` instead. If the project fails to open, inspect `build.log` first.
 
 ### Windows PowerShell
 
@@ -172,16 +172,18 @@ Expect ten PASS lines from the board check. In the app choose **FPGA UART**, ent
 
 ## Results
 
-| V5 metric | Recorded result |
+V6 replaces division and remainder in the FC1 input address with channel and offset counters. At 50 MHz, the simulated 10,335 cycles correspond to **206.7 µs per inference** (about **4,838 inferences/s** before serial transfers). Hardware measurements are pending.
+
+| V6 metric | Recorded result |
 |---|---:|
-| Worst reported Fmax | 49.09 MHz |
-| Worst setup slack at 50 MHz | −0.369 ns |
-| Worst hold slack | +0.141 ns |
-| Logic elements | 45,573 / 114,480 |
+| Worst reported Fmax | 58.62 MHz |
+| Worst setup slack at 50 MHz | +2.941 ns |
+| Worst hold slack | +0.146 ns |
+| Logic elements | 45,130 / 114,480 |
 | Memory bits | 1,329,536 / 3,981,312 |
 | 9-bit multiplier elements | 433 / 532 |
 
-[Optimization history](de2-115/PERFORMANCE.md) · [V5 summaries](de2-115/results/v5) · [UART protocol and source files](de2-115/de2/README.md)
+[Optimization history](de2-115/PERFORMANCE.md) · [V6 summaries](de2-115/results/v6) · [UART protocol and source files](de2-115/de2/README.md)
 
 ## Troubleshooting
 

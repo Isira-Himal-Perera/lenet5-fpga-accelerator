@@ -1,6 +1,6 @@
-# DE2-115 V5 · Developer reference
+# DE2-115 V6 · Developer reference
 
-[Ubuntu and Windows setup](../../README.md) · [Run simulations](../../README.md#rtl-simulation) · [Compile in Quartus](../../README.md#quartus) · [V5 implementation notes](../README.md)
+[Ubuntu and Windows setup](../../README.md) · [Run simulations](../../README.md#rtl-simulation) · [Compile in Quartus](../../README.md#quartus) · [V6 implementation notes](../README.md)
 
 This is the working directory for the GUI, simulation and Quartus commands. The board interface uses 115200 baud, 8N1.
 
@@ -23,4 +23,4 @@ One host and one request in flight. There is no packet checksum or transaction I
 | rtl/board.sv, rtl/uart_8n1.sv, rtl/lenet_io_bridge.sv | Board top, serial peripheral and packet bridge |
 | tb_argmax.sv, tb_core.sv, tb_board.sv, test.sh | Full inference and serial simulation |
 | board.qpf, board.qsf, board.sdc, build.sh | Quartus project, pins, constraints and compile entry point |
-| verify_v5.sh | Ubuntu regression, Quartus build, report archive and timing check |
+| verify_v6.sh | Ubuntu regression, Quartus build, report archive and timing check |

@@ -42,4 +42,12 @@ module tb_core;
         end
         $finish;
     end
+    // Independently verify every issued address against V5's flat index.
+    always @(posedge clk) begin
+        if(rst_n && dut.fc1_engine.state==3'd1) begin
+            if(dut.a3[4:0] !== dut.fc1_engine.term%25 ||
+               dut.a3[8:5] !== dut.fc1_engine.term/25)
+                $fatal(1,"FC1 address mismatch at term %d",dut.fc1_engine.term);
+        end
+    end
 endmodule

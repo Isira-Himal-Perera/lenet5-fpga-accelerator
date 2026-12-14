@@ -17,13 +17,14 @@
 | V3 | Pipelined Argmax | 36.12 | 40% | -7.683 | 10309 |
 | V4 | Feature map address ROM | 42.10 | 39% | -3.752 | 10309 |
 | V5 | Pipelined fully connected layers | 49.09 | 40% | -0.369 | 10335 |
+| V6 | FC1 channel and offset counters | 58.62 | 39% | +2.941 | 10335 |
 
-## V5 Resource Utilization
+## V6 Resource Utilization
 
 | Resource | Used | Available |
 |---|---:|---:|
-| Logic Elements | 45573 | 114480 |
-| Registers | 33679 | 114480 |
+| Logic Elements | 45130 | 114480 |
+| Registers | 33680 | 114480 |
 | Memory Bits | 1329536 | 3981312 |
 | 9-bit Multiplier Elements | 433 | 532 |
 
@@ -37,13 +38,14 @@
 - UART communication simulation passed.
 - Quartus compilation and fitting completed successfully.
 
-## Current Status
+## V6 timing at 50 MHz
 
-V5 achieves a reported worst-case Fmax of 49.09 MHz.
-Timing closure at 50 MHz remains pending.
-Physical FPGA validation remains pending.
+| Model | Setup slack (ns) | Hold slack (ns) |
+|---|---:|---:|
+| Slow 85 °C | +2.941 | +0.357 |
+| Slow 0 °C | +4.268 | +0.353 |
+| Fast 0 °C | +11.411 | +0.146 |
 
-## Next Optimization
+The core took 10,334 simulated cycles. The UART bridge counted 10,335 including completion sampling. At 50 MHz that gives 206.7 µs, excluding host transfers. Physical validation remains pending.
 
-Replace division and modulo operations in FC1 address
-generation with dedicated channel and offset counters.
+[Fit summary](results/v6/board.fit.summary) · [Timing summary](results/v6/board.sta.summary) · [Simulation](verification.txt)

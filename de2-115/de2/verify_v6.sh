@@ -4,7 +4,8 @@ cd "$(dirname "$0")"
 grep -q 'map_rom' rtl/core.sv
 grep -q 'MAP_CAPTURE' rtl/lenet_io_bridge.sv
 grep -q 'BIAS_SUM' rtl/dense.sv
-echo "V5 working directory: $PWD"
+grep -q 'pool2_counter' rtl/dense.sv
+echo "V6 working directory: $PWD"
 bash test.sh 2>&1 | tee simulation.log
 bash build.sh || { echo 'Build failed. Review build.log'; exit 1; }
 grep -E 'Critical Warning|Worst-case setup slack' build.log || true
@@ -12,7 +13,7 @@ grep -E '^; +[0-9.]+ MHz' output_files/board.sta.rpt || true
 python3 - <<'PY'
 from pathlib import Path
 from zipfile import ZipFile,ZIP_DEFLATED
-out=Path.home()/'Downloads'/'lenet5_V5_reports.zip'
+out=Path.home()/'Downloads'/'lenet5_V6_reports.zip'
 out.parent.mkdir(exist_ok=True)
 with ZipFile(out,'w',ZIP_DEFLATED) as z:
     for pattern in ('output_files/*.rpt','output_files/*.summary','*.log','board.qsf','board.sdc','rtl/*.sv','pack.py','tb*.sv'):
