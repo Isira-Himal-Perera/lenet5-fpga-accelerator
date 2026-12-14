@@ -8,6 +8,12 @@ Classify a handwritten digit, inspect all ten class scores and view the feature 
 
 **[Download LeNet5-V6-Board-Test.zip](https://raw.githubusercontent.com/Isira-Himal-Perera/lenet5-fpga-accelerator/dulana-de2-115/de2-115/deployment/v6/LeNet5-V6-Board-Test.zip)** · [SHA-256 checksum](de2-115/deployment/v6/SHA256SUMS)
 
+> [!IMPORTANT]
+> **V6 needs two connections for the full board test.** The USB-Blaster alone can program the FPGA, but it cannot transfer images or predictions in this design.
+>
+> 1. **USB-Blaster (JTAG)** — Load `board.sof` with Quartus Programmer.
+> 2. **USB-to-RS-232 adapter** — Connect to the board’s DB9 port to send images and receive predictions, scores and feature maps. Use the adapter’s serial port in `verify_board.py` and the GUI. A TTL-only USB adapter is incompatible with the DB9 port.
+
 Use this ZIP to test the DE2-115 without compiling RTL or cloning the repository. **Physical validation is pending.** The package contains the programming file, desktop app, reference images and automated board test.
 
 1. Extract the entire ZIP. Keep `de2` and `sw` together. Open `START-HERE.txt` and follow only the instructions for your operating system.
