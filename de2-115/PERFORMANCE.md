@@ -18,6 +18,10 @@
 | V4 | Feature map address ROM | 42.10 | 39% | -3.752 | 10309 |
 | V5 | Pipelined fully connected layers | 49.09 | 40% | -0.369 | 10335 |
 | V6 | FC1 channel and offset counters | 58.62 | 39% | +2.941 | 10335 |
+| V7 | Wider dense layers | 58.19 | 41% | +2.815 | 9803 |
+| V8.1 | Parallel convolution and shared scaling | 55.84 | 40% | +2.091 | 6843 |
+
+V6 through V8.1 use UART counter values in this table. Subtract one cycle for core time. V8 failed synthesis. Use V8.1 for board testing. Its 428 multiplier elements compare with 505 for V7. See [V8.1 reports](results/v8.1) and [simulation](verification.txt).
 
 ## V6 Resource Utilization
 
@@ -48,4 +52,4 @@
 
 The core took 10,334 simulated cycles. The UART bridge counted 10,335 including completion sampling. At 50 MHz that gives 206.7 µs, excluding host transfers. Physical validation remains pending.
 
-[Fit summary](results/v6/board.fit.summary) · [Timing summary](results/v6/board.sta.summary) · [Simulation](verification.txt)
+[Fit summary](results/v6/board.fit.summary) · [Timing summary](results/v6/board.sta.summary) · [Simulation](results/v6/verification.txt)

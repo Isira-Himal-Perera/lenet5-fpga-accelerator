@@ -2,24 +2,43 @@
 
 Classify a handwritten digit, inspect all ten class scores and view the feature maps after both pooling layers. Start with the Python app on a laptop. The same images can then be checked against the SystemVerilog accelerator.
 
-**Branch** `dulana-de2-115` · **Revision** V6 · **FPGA** Cyclone IV E EP4CE115F29C7N
+**Branch** `dulana-de2-115` · **Revision** V8.1 · **FPGA** Cyclone IV E EP4CE115F29C7N
 
-## Quick start with the precompiled V6 design
+## Which version should I run?
 
-**[Download LeNet5-V6-Board-Test.zip](https://raw.githubusercontent.com/Isira-Himal-Perera/lenet5-fpga-accelerator/dulana-de2-115/de2-115/deployment/v6/LeNet5-V6-Board-Test.zip)** · [SHA-256 checksum](de2-115/deployment/v6/SHA256SUMS)
+**Start with [V8.1 for the DE2-115](https://raw.githubusercontent.com/Isira-Himal-Perera/lenet5-fpga-accelerator/dulana-de2-115/de2-115/deployment/v8.1/LeNet5-V8.1-Board-Test.zip)** · [SHA-256](de2-115/deployment/v8.1/SHA256SUMS)
+
+For a board test, download just the ZIP above and follow [the quick start](#board-quick-start). For a laptop-only demo, use the same ZIP and select **Software testing**. For RTL development, use [the branch source](#working-from-source).
+
+| Version | When to use it | Core cycles | Core time at 50 MHz |
+|---|---|---:|---:|
+| **V8.1** | Recommended first test. Passed simulation and Quartus timing. Physical validation pending. | 6,842 | 136.84 µs |
+| V8 | Skip. Quartus rejected the original dense layer syntax. V8.1 fixes it. | — | — |
+| V7 | Performance comparison only. Passed 50 MHz timing. | 9,802 | 196.04 µs |
+| **V6** | Fallback for isolating a V8.1 problem on the same board. | 10,334 | 206.68 µs |
+| V1–V5 | Historical experiments. Skip for deployment. | — | — |
+
+Core times use simulated cycles and exclude serial transfers. For a fallback test, extract V6 separately, reload its own SOF and run its own host scripts. Both packages use the filename `board.sof`.
+
+Fallback only · **[Download LeNet5-V6-Board-Test.zip](https://raw.githubusercontent.com/Isira-Himal-Perera/lenet5-fpga-accelerator/dulana-de2-115/de2-115/deployment/v6/LeNet5-V6-Board-Test.zip)** · [SHA-256 checksum](de2-115/deployment/v6/SHA256SUMS)
+
+## Board quick start
 
 > [!IMPORTANT]
-> **V6 needs two connections for the full board test.** The USB-Blaster alone can program the FPGA, but it cannot transfer images or predictions in this design.
+> **Both versions need two connections for the full board test.** The USB-Blaster alone can program the FPGA, but it cannot transfer images or predictions in this design.
 >
 > 1. **USB-Blaster (JTAG)** — Load `board.sof` with Quartus Programmer.
 > 2. **USB-to-RS-232 adapter** — Connect to the board’s DB9 port to send images and receive predictions, scores and feature maps. Use the adapter’s serial port in `verify_board.py` and the GUI. A TTL-only USB adapter is incompatible with the DB9 port.
 
-Use this ZIP to test the DE2-115 without compiling RTL or cloning the repository. **Physical validation is pending.** The package contains the programming file, desktop app, reference images and automated board test.
+Use the selected ZIP to test the DE2-115 without compiling RTL or cloning the repository. **Physical validation is pending.** The package contains the programming file, desktop app, reference images and automated board test.
 
 1. Extract the entire ZIP. Keep `de2` and `sw` together. Open `START-HERE.txt` and follow only the instructions for your operating system.
 2. Run the host setup from the extracted folder. In **Software testing**, sample 0 should predict **7**. Close the app before running the serial test.
 3. Use Quartus Programmer and USB-Blaster to load `de2/output_files/board.sof`. Connect a separate USB-to-RS-232 adapter to the DB9 port. Follow the [board test](#board-test) from the extracted `de2` directory.
 4. Save the ten PASS lines or the first error, along with the OS and serial port. Expected digits in sample order are `7 2 1 0 4 1 4 9 5 9`. Reopen the app and select **FPGA UART** after the test.
+
+For V8.1 expect **6,843** cycles in the UART response. V6 reports **10,335**. The bridge counts one extra cycle when sampling completion. Include the version and port when sharing results.
+
 
 Reprogram the FPGA after a power cycle. The ZIP contains a volatile configuration.
 
@@ -28,7 +47,7 @@ Reprogram the FPGA after a power cycle. The ZIP contains a volatile configuratio
 [Ubuntu](#ubuntu) · [Windows](#windows) · [First prediction](#first-prediction) · [RTL simulation](#rtl-simulation) · [Quartus](#quartus) · [Board test](#board-test) · [Results](#results)
 
 > [!IMPORTANT]
-> **V6 meets the 50 MHz timing constraint across all three reported corners.** The lowest reported Fmax is 58.62 MHz. The board clock remains 50 MHz. Physical validation is pending. Review UART_TXD drive strength and the pooling loop warning before board testing.
+> **V8.1 meets 50 MHz across all three timing corners.** The lowest reported Fmax is 55.84 MHz. Physical validation is pending. Quartus used a default UART_TXD drive strength.
 
 | Goal | Tools | Board needed? |
 |---|---|---|
@@ -118,13 +137,13 @@ bash test.sh
 
 Run `git rev-parse HEAD` in both checkouts and compare hashes before comparing results. Local edits do not sync automatically. Return to native PowerShell for the Windows Quartus steps.
 
-### Expected V6 results
+### Expected V8.1 results
 
 | Testbench | Pass criteria |
 |---|---|
 | `tb_argmax.sv` | 1,012 signed comparisons, including ties and extremes |
-| `tb_core.sv` | Ten images, all scores and pooled values match, 10,334 cycles per image |
-| `tb_board.sv` | UART header, digit, ten logits and 1,576 feature-map bytes match, 10,335 reported cycles |
+| `tb_core.sv` | Ten images, all scores and pooled values match, 6,842 cycles per image |
+| `tb_board.sv` | UART header, digit, ten logits and 1,576 feature-map bytes match, 6,843 reported cycles |
 
 The bridge samples the registered completion signal one clock later. See the [recorded test output](de2-115/verification.txt). The ten examples check implementation consistency and do not establish full MNIST accuracy.
 
@@ -139,10 +158,10 @@ Make the Quartus tools available in the active terminal. Adjust the example inst
 ```bash
 export PATH="$HOME/intelFPGA_lite/23.1std/quartus/bin:$PATH"
 quartus_sh --version
-bash verify_v6.sh
+bash verify_v8.sh
 ```
 
-The script runs the tests, regenerates ROMs, compiles and saves `~/Downloads/lenet5_V6_reports.zip` after a successful build. It then checks timing. V6 can exit with a timing failure **after** saving the ZIP. For compilation only, use `bash build.sh` instead. If the project fails to open, inspect `build.log` first.
+V8.1 keeps the script name `verify_v8.sh`. It runs simulations, regenerates ROMs and builds the project. Check the exit status and `~/Downloads/lenet5_V8_reports.zip`. A failure can also produce a ZIP. For compilation only, use `bash build.sh`.
 
 ### Windows PowerShell
 
@@ -193,18 +212,18 @@ Expect ten PASS lines from the board check. In the app choose **FPGA UART**, ent
 
 ## Results
 
-V6 replaces division and remainder in the FC1 input address with channel and offset counters. At 50 MHz, the simulated 10,335 cycles correspond to **206.7 µs per inference** (about **4,838 inferences/s** before serial transfers). Hardware measurements are pending.
+V8.1 runs two Conv1 engines and four Conv2 engines. Adjacent dense lanes share a scaling multiplier. The design saves 2,960 cycles per image compared with V7. Physical measurements are pending.
 
-| V6 metric | Recorded result |
+| V8.1 metric | Recorded result |
 |---|---:|
-| Worst reported Fmax | 58.62 MHz |
-| Worst setup slack at 50 MHz | +2.941 ns |
-| Worst hold slack | +0.146 ns |
-| Logic elements | 45,130 / 114,480 |
-| Memory bits | 1,329,536 / 3,981,312 |
-| 9-bit multiplier elements | 433 / 532 |
+| Worst reported Fmax | 55.84 MHz |
+| Worst setup slack at 50 MHz | +2.091 ns |
+| Worst hold slack | +0.108 ns |
+| Logic elements | 45,892 / 114,480 |
+| Memory bits | 1,349,747 / 3,981,312 |
+| 9-bit multiplier elements | 428 / 532 |
 
-[Optimization history](de2-115/PERFORMANCE.md) · [V6 summaries](de2-115/results/v6) · [UART protocol and source files](de2-115/de2/README.md)
+[Optimization history](de2-115/PERFORMANCE.md) · [V8.1 summaries](de2-115/results/v8.1) · [UART protocol and source files](de2-115/de2/README.md)
 
 ## Troubleshooting
 

@@ -16,7 +16,7 @@ module dense #(parameter N=400, O=120, LANES=8, M=5084164,
         $readmemh(WF,weights);
         $readmemh(BF,bias);
     end
-    typedef enum logic[2:0] {IDLE,ISSUE,DRAIN,BIAS_SUM,SCALE,WRITE,NEXT_GROUP} state_t;
+    typedef enum logic[2:0] {IDLE,ISSUE,DRAIN,BIAS_SUM,SCALE,SCALE_ODD,WRITE,NEXT_GROUP} state_t;
     state_t state;
     logic [$clog2(N)-1:0] term;
     logic [$clog2(GROUPS+1)-1:0] group_id;
@@ -69,7 +69,8 @@ module dense #(parameter N=400, O=120, LANES=8, M=5084164,
                 end
                 DRAIN: if(valid2 && last2) state<=BIAS_SUM;
                 BIAS_SUM: state<=SCALE;
-                SCALE: state<=WRITE;
+                SCALE: state<=M==0 ? WRITE : SCALE_ODD;
+                SCALE_ODD: state<=WRITE;
                 WRITE: state<=NEXT_GROUP;
                 NEXT_GROUP: if(group_id==GROUPS-1) begin done<=1; state<=IDLE; end
                     else begin group_id<=group_id+1'b1; term<=0; state<=ISSUE; end
@@ -77,6 +78,26 @@ module dense #(parameter N=400, O=120, LANES=8, M=5084164,
             endcase
         end
     end
+    // Adjacent lanes share one scale multiplier over two clocks.
+    // Even results are held while odd results enter the product register.
+    wire signed [31:0] values[0:LANES-1];
+    wire signed [63:0] products[0:LANES-1];
+    genvar j;
+    generate
+    for(j=0;j<LANES;j=j+2) begin: shared_scale
+        localparam ODD=(j+1<LANES) ? j+1 : j;
+        logic signed [63:0] prod, even_hold;
+        wire signed [31:0] selected=(state==SCALE) ? values[j] : values[ODD];
+        always_ff @(posedge clk) begin
+            prod<=selected*$signed(M);
+            if(state==SCALE_ODD) even_hold<=prod;
+        end
+        assign products[j]=even_hold;
+        if(j+1<LANES) begin: odd_result
+            assign products[j+1]=prod;
+        end
+    end
+    endgenerate
     genvar l,o;
     generate
     for(l=0;l<LANES;l=l+1) begin: lane
@@ -90,11 +111,12 @@ module dense #(parameter N=400, O=120, LANES=8, M=5084164,
         // The group stays fixed from ISSUE through WRITE. Prefetch its bias
         // during ISSUE. The final product enters acc on the last DRAIN edge.
         logic signed [31:0] bias_q, value;
-        logic signed [63:0] scaled;
+        wire signed [63:0] scaled=products[l];
+        assign values[l]=value;
         always_ff @(posedge clk) begin
             if(state==ISSUE) bias_q<=bias[group_id*LANES+l];
             if(state==BIAS_SUM) value<=acc+bias_q;
-            if(state==SCALE) scaled<=value*$signed(M);
+
         end
         // Nearest-even rounding, followed by ReLU and unsigned saturation.
         wire [31:0] rounded=scaled[63:32]+

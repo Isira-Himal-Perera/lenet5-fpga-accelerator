@@ -4,6 +4,7 @@
 module conv1 #(
     parameter DATA_W = 8,
     parameter NUM_FILTERS = 6,
+    parameter integer FILTER_BASE = 0,
     parameter KERNEL_SIZE = 5,
 
     // Fixed-point requantization parameters.
@@ -78,7 +79,7 @@ module conv1 #(
         for(t=1;t<10;t=t+1) tag[t]<=tag[t-1];
         if(busy) begin
             pixels<=win[ch*200+:200];
-            coeff<=weights[row];
+            coeff<=weights[FILTER_BASE + row];
         end
         for(i=0;i<25;i=i+1)
             p[i]<=$signed({1'b0,pixels[i*8+:8]})*$signed(coeff[i*8+:8]);
@@ -137,7 +138,7 @@ module conv1 #(
         else if(active[6]) acc<=final_ch[6] ? 24'sd0 : next_sum;
     always_ff @(posedge clk) begin
         total<=next_sum;
-        biased<=total+$signed(biases[tag[7][2:0]]);
+        biased<=total+$signed(biases[FILTER_BASE + tag[7][2:0]]);
         scaled<=biased[32] ? 64'd0 : biased[31:0]*REQUANT_M;
     end
     localparam HALF = (64'd1 << REQUANT_SHIFT) >> 1;
@@ -151,7 +152,7 @@ module conv1 #(
             valid_out<=active[9] && final_ch[9];
             done<=active[9] && final_ch[9] && tag[9]==NUM_FILTERS-1;
             if(active[9] && final_ch[9]) begin
-                channel_out<=tag[9];
+                channel_out<=tag[9][2:0];
                 pixel_out<=q>=255 ? 8'hff : q[7:0]+increment;
             end
         end

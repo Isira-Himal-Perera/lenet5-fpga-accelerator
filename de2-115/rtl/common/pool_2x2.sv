@@ -27,7 +27,7 @@ module pool_2x2 #(
 
     int col_cnt;
     int row_cnt;
-    int x;
+
 
     function automatic logic [DATA_W-1:0] max2(
         input logic [DATA_W-1:0] a,
@@ -46,7 +46,7 @@ module pool_2x2 #(
             out_reg       <= '0;
             valid_reg     <= 0;
 
-            for (x = 0; x < IMG_W; x++) begin
+            for (int x = 0; x < IMG_W; x++) begin
                 prev_row[x] <= '0;
             end
 

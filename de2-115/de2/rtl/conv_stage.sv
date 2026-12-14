@@ -13,9 +13,9 @@ module conv_stage #(parameter C=1, F=6, W=32, M=5296765,
     logic [10:0] consumed;
     wire [C-1:0] window_valid;
     wire [C*200-1:0] window_bus;
-    localparam GROUPS=C==1 ? 1 : 2;
+    localparam GROUPS=C==1 ? 2 : 4;
     localparam PER_GROUP=F/GROUPS;
-    wire [GROUPS-1:0] ready,valid;
+    wire [GROUPS-1:0] ready,valid,engine_done;
     wire [7:0] pixel[0:GROUPS-1];
     wire [$clog2(F)-1:0] filter[0:GROUPS-1];
     wire feed=enable && consumed<W*W && (&ready) && !window_valid[0];
@@ -34,14 +34,22 @@ module conv_stage #(parameter C=1, F=6, W=32, M=5296765,
         end
     end
     if(C==1) begin : single_channel
-        conv1 #(.REQUANT_M(M),.REQUANT_SHIFT(32),.WEIGHT_FILE(WF),.BIAS_FILE(BF))
-            engine(clk,rst_n,window_valid[0],window_bus,ready[0],pixel[0],filter[0],valid[0],);
+        // Two engines issue local filters 0..2 using distinct ROM offsets.
+        for(g=0;g<GROUPS;g=g+1) begin: filter_group
+            conv1 #(.NUM_FILTERS(PER_GROUP),.FILTER_BASE(g*PER_GROUP),
+                .REQUANT_M(M),.REQUANT_SHIFT(32),.WEIGHT_FILE(WF),.BIAS_FILE(BF))
+                engine(clk,rst_n,window_valid[0],window_bus,ready[g],pixel[g],filter[g],valid[g],engine_done[g]);
+        end
     end else begin : multi_channel
         for(g=0;g<GROUPS;g=g+1) begin: filter_group
             conv2 #(.NUM_FILTERS(PER_GROUP),.REQUANT_M(M),.REQUANT_SHIFT(32),
-                .WEIGHT_FILE(g==0 ? "rom/conv2_0_weights.hex" : "rom/conv2_1_weights.hex"),
-                .BIAS_FILE(g==0 ? "rom/conv2_0_bias.hex" : "rom/conv2_1_bias.hex"))
-                engine(clk,rst_n,window_valid[0],window_bus,ready[g],pixel[g],filter[g],valid[g],);
+                .WEIGHT_FILE(g==0 ? "rom/conv2_0_weights.hex" :
+                    g==1 ? "rom/conv2_1_weights.hex" :
+                    g==2 ? "rom/conv2_2_weights.hex" : "rom/conv2_3_weights.hex"),
+                .BIAS_FILE(g==0 ? "rom/conv2_0_bias.hex" :
+                    g==1 ? "rom/conv2_1_bias.hex" :
+                    g==2 ? "rom/conv2_2_bias.hex" : "rom/conv2_3_bias.hex"))
+                engine(clk,rst_n,window_valid[0],window_bus,ready[g],pixel[g],filter[g],valid[g],engine_done[g]);
         end
     end
     endgenerate

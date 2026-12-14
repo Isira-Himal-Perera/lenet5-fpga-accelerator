@@ -1,13 +1,9 @@
-# DE2-115 accelerator · V6
+# DE2-115 accelerator · V8.1
 
-[Ubuntu and Windows installation guide](../README.md) · [First prediction](../README.md#first-prediction) · [Quartus build](../README.md#quartus) · [Board test](../README.md#board-test)
+**[Choose a version and download the board package](../README.md#which-version-should-i-run)**. Start with V8.1. Keep V6 as the fallback. Skip V8. V7 is a benchmark.
 
-Run commands from [de2](de2). Keep [rtl](rtl) and [sw/export](sw/export) alongside it. The Quartus project is [board.qpf](de2/board.qpf).
+For development, follow the [Ubuntu and Windows guide](../README.md#working-from-source). Run `bash verify_v8.sh` from `de2` on Ubuntu. The project is `de2/board.qpf`. Keep the sibling RTL and exported weights alongside it.
 
-## V6 address generation
+V8.1 uses 2 Conv1 engines, 4 Conv2 engines and 30/14/10 dense lanes. Expect 6,842 core cycles and 6,843 on UART. Hardware testing is pending.
 
-FC1 reads 16 feature maps in channel order. A five-bit offset advances from 0 through 24 before the four-bit channel counter advances. The testbench compares every issued address with the original division and remainder calculation. The dense layers retain 24, 12 and 10 lanes.
-
-Run `bash verify_v6.sh` from `de2` with the environment active. The script writes `~/Downloads/lenet5_V6_reports.zip` after compilation and checks timing.
-
-[Simulation results](verification.txt) · [Performance history](PERFORMANCE.md) · [Quartus summaries](results/v6) · [Protocol and source map](de2/README.md)
+[Simulation](verification.txt) · [Performance](PERFORMANCE.md) · [Quartus summaries](results/v8.1) · [Protocol](de2/README.md)

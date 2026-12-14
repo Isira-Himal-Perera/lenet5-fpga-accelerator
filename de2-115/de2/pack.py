@@ -1,6 +1,6 @@
 from model import HERE, WEIGHTS, BIAS, SCALES, LAYERS
 
-for name, w, lanes in zip(("fc1", "fc2", "fc3"), WEIGHTS[2:], (24, 12, 10)):
+for name, w, lanes in zip(("fc1", "fc2", "fc3"), WEIGHTS[2:], (30, 14, 10)):
     with (HERE / "rom" / f"{name}.hex").open("w") as out:
         for first in range(0, len(w), lanes):
             for col in range(w.shape[1]):
@@ -11,8 +11,8 @@ for name, w, lanes in zip(("fc1", "fc2", "fc3"), WEIGHTS[2:], (24, 12, 10)):
                 print(f"{word:0{lanes*2}x}", file=out)
 
 
-for group in range(2):
-    indices = slice(group * 8, (group + 1) * 8)
+for group in range(4):
+    indices = slice(group * 4, (group + 1) * 4)
     for name, values, bits in [
         ("weights", WEIGHTS[1][indices], 8),
         ("bias", BIAS[1][indices], 32),
