@@ -2,13 +2,13 @@
 
 Classify a handwritten digit, inspect all ten class scores and view the feature maps after both pooling layers. Start with the Python app on a laptop. The same images can then be checked against the SystemVerilog accelerator.
 
-**Branch** `dulana-de2-115` · **Revision** V9 · **FPGA** Cyclone IV E EP4CE115F29C7N
+**Branch** `main` · **Revision** [V9](https://github.com/Isira-Himal-Perera/lenet5-fpga-accelerator/tree/v9.0-de2-115) · **FPGA** Cyclone IV E EP4CE115F29C7N
 
 ## Which version should I run?
 
-**Start with [V9 for the DE2-115](https://raw.githubusercontent.com/Isira-Himal-Perera/lenet5-fpga-accelerator/dulana-de2-115/de2-115/deployment/v9/LeNet5-V9-Board-Test.zip)** · [SHA-256](de2-115/deployment/v9/SHA256SUMS)
+**Start with [V9 for the DE2-115](https://raw.githubusercontent.com/Isira-Himal-Perera/lenet5-fpga-accelerator/main/de2-115/deployment/v9/LeNet5-V9-Board-Test.zip)** · [SHA-256](de2-115/deployment/v9/SHA256SUMS)
 
-For a board test, download just the ZIP above and follow [the quick start](#board-quick-start). For a laptop-only demo, use the same ZIP and select **Software testing**. For RTL development, use [the branch source](#working-from-source).
+For a board test, download just the ZIP above and follow [the quick start](#board-quick-start). For a laptop-only demo, use the same ZIP and select **Software testing**. For RTL development, use [the source on main](#working-from-source).
 
 | Version | When to use it | Core cycles | Core time at 50 MHz |
 |---|---|---:|---:|
@@ -19,11 +19,11 @@ For a board test, download just the ZIP above and follow [the quick start](#boar
 | **V6** | Older baseline for comparison. | 10,334 | 206.68 µs |
 | V1–V5 | Historical experiments. Skip for deployment. | — | — |
 
-Core times use simulated cycles and exclude serial transfers. For a fallback test, extract each version separately, reload its own SOF and run its own host scripts. All three packages use the filename `board.sof`.
+Core times use simulated cycles and exclude serial transfers. Extract each version into a separate folder. For a fallback test, load that version’s SOF and run its own host scripts. All three packages use the filename `board.sof`.
 
-**First fallback · [V8.1 for the DE2-115](https://raw.githubusercontent.com/Isira-Himal-Perera/lenet5-fpga-accelerator/dulana-de2-115/de2-115/deployment/v8.1/LeNet5-V8.1-Board-Test.zip)** · [SHA-256](de2-115/deployment/v8.1/SHA256SUMS)
+**First fallback · [V8.1 for the DE2-115](https://raw.githubusercontent.com/Isira-Himal-Perera/lenet5-fpga-accelerator/main/de2-115/deployment/v8.1/LeNet5-V8.1-Board-Test.zip)** · [SHA-256](de2-115/deployment/v8.1/SHA256SUMS)
 
-Older fallback · **[Download LeNet5-V6-Board-Test.zip](https://raw.githubusercontent.com/Isira-Himal-Perera/lenet5-fpga-accelerator/dulana-de2-115/de2-115/deployment/v6/LeNet5-V6-Board-Test.zip)** · [SHA-256 checksum](de2-115/deployment/v6/SHA256SUMS)
+Older fallback · **[Download LeNet5-V6-Board-Test.zip](https://raw.githubusercontent.com/Isira-Himal-Perera/lenet5-fpga-accelerator/main/de2-115/deployment/v6/LeNet5-V6-Board-Test.zip)** · [SHA-256 checksum](de2-115/deployment/v6/SHA256SUMS)
 
 ## Board quick start
 
@@ -70,7 +70,7 @@ sudo apt update
 sudo apt install -y git python3-venv python3-tk verilator build-essential
 mkdir -p ~/Documents/DSD
 cd ~/Documents/DSD
-git clone --branch dulana-de2-115 --single-branch https://github.com/Isira-Himal-Perera/lenet5-fpga-accelerator.git
+git clone --branch main --single-branch https://github.com/Isira-Himal-Perera/lenet5-fpga-accelerator.git
 cd lenet5-fpga-accelerator/de2-115/de2
 python3 -m venv .venv
 source .venv/bin/activate
@@ -79,7 +79,7 @@ python model.py
 python app.py
 ```
 
-Returning to an existing checkout? From the repository root run `git branch --show-current` and confirm `dulana-de2-115`. Then run `cd de2-115/de2` and `source .venv/bin/activate`. Create the environment once if needed. Close the app before using the same terminal for the next step.
+Returning to an existing checkout? From the repository root run `git branch --show-current` and confirm `main`. Then run `cd de2-115/de2` and `source .venv/bin/activate`. Create the environment once if needed. Close the app before using the same terminal for the next step.
 
 ## Windows
 
@@ -89,7 +89,7 @@ Open **PowerShell**. These commands use the virtual environment's Python directl
 
 ```powershell
 Set-Location $HOME
-git clone -c core.autocrlf=false --branch dulana-de2-115 --single-branch https://github.com/Isira-Himal-Perera/lenet5-fpga-accelerator.git
+git clone -c core.autocrlf=false --branch main --single-branch https://github.com/Isira-Himal-Perera/lenet5-fpga-accelerator.git
 Set-Location .\lenet5-fpga-accelerator\de2-115\de2
 py -3 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
@@ -117,7 +117,7 @@ From `de2-115/de2` with the Python environment active, run the following.
 ```bash
 verilator --version
 set -o pipefail
-bash test.sh 2>&1 | tee simulation.log
+(bash test.sh && python3 stress.py) 2>&1 | tee simulation.log
 grep -E '^PASS|^UART core|%Error' simulation.log
 ```
 
@@ -129,24 +129,25 @@ The bundled simulation scripts use Bash and Linux build tools. If needed, run `w
 sudo apt update
 sudo apt install -y git python3-venv verilator build-essential
 cd ~
-git clone --branch dulana-de2-115 --single-branch https://github.com/Isira-Himal-Perera/lenet5-fpga-accelerator.git
+git clone --branch main --single-branch https://github.com/Isira-Himal-Perera/lenet5-fpga-accelerator.git
 cd lenet5-fpga-accelerator/de2-115/de2
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 verilator --version
-bash test.sh
+bash test.sh && python3 stress.py
 ```
 
 Run `git rev-parse HEAD` in both checkouts and compare hashes before comparing results. Local edits do not sync automatically. Return to native PowerShell for the Windows Quartus steps.
 
 ### Expected V9 results
 
-| Testbench | Pass criteria |
+| Test | Pass criteria |
 |---|---|
 | `tb_argmax.sv` | 1,012 signed comparisons, including ties and extremes |
 | `tb_core.sv` | Ten images, all scores and pooled values match, 4,736 cycles per image |
 | `tb_board.sv` | UART header, digit, ten logits and 1,576 feature-map bytes match, 4,737 reported cycles |
+| `stress.py` | All ten scores and both pooled maps match for 6 synthetic patterns and 44 seeded random inputs |
 
 The bridge samples the registered completion signal one clock later. See the [recorded test output](de2-115/verification.txt). The ten examples check implementation consistency and do not establish full MNIST accuracy.
 
