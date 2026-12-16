@@ -1,6 +1,6 @@
-# DE2-115 V9 · Developer reference
+# DE2-115 V10 · Developer reference
 
-[Ubuntu and Windows setup](../../README.md) · [Run simulations](../../README.md#rtl-simulation) · [Compile in Quartus](../../README.md#quartus) · [V9 implementation notes](../README.md)
+[Ubuntu and Windows setup](../../README.md) · [Run simulations](../../README.md#rtl-simulation) · [Compile in Quartus](../../README.md#quartus) · [V10 implementation notes](../README.md)
 
 This is the working directory for the GUI, simulation and Quartus commands. The board interface uses 115200 baud, 8N1.
 
@@ -21,6 +21,8 @@ One host and one request in flight. There is no packet checksum or transaction I
 | model.py, pack.py, vectors.py, rom/ | Integer reference, ROM generation, vectors and build inputs |
 | rtl/core.sv, rtl/conv_stage.sv, rtl/dense.sv | Accelerator control, convolution/pooling integration and dense pipeline |
 | rtl/board.sv, rtl/uart_8n1.sv, rtl/lenet_io_bridge.sv | Board top, serial peripheral and packet bridge |
-| tb_argmax.sv, tb_core.sv, tb_board.sv, test.sh | Full inference and serial simulation |
+| tb_hex.sv, tb_argmax.sv, tb_core.sv, tb_board.sv, test.sh | Full inference and serial simulation |
 | board.qpf, board.qsf, board.sdc, build.sh | Quartus project, pins, constraints and compile entry point |
-| verify_v9.sh | Ubuntu regression, Quartus build, report archive and timing check |
+| verify_v10.sh | Ubuntu regression, Quartus build, report archive and timing check |
+
+HEX0 shows the FPGA prediction until the next result. Check JP7 at 2.5 V before programming. Press KEY0 for a dash. Use `verify_board.py PORT --visual` for a manual display check.
