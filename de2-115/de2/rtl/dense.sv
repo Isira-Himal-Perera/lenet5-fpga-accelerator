@@ -7,7 +7,7 @@ module dense #(parameter N=400, O=120, LANES=8, M=5084164,
     input logic [7:0] activation,
     output wire [O*8-1:0] features,
     output wire [O*32-1:0] scores,
-    output logic done
+    output logic done, input wire available
 );
     localparam GROUPS=(O+LANES-1)/LANES;
     logic [LANES*8-1:0] weights[0:GROUPS*N-1], word_q;
@@ -30,23 +30,22 @@ module dense #(parameter N=400, O=120, LANES=8, M=5084164,
     logic [$clog2(GROUPS*N)-1:0] weight_addr;
     logic [7:0] pixel_q;
     logic valid1,valid2,last1,last2;
-    // FC1 issues 16 channel-major planes of 25 activations per group.
-    // The linear term still controls completion and weight sequencing.
+    // FC1 streams spatial positions as soon as all 16 Pool2 banks have written.
+    // Each channel is consumed twice, once per group of 60 output neurons.
+    wire issue = state==ISSUE && available;
+    wire finish_issue = term==N-1 && (!POOL2_ADDRESS || weight_addr[0]);
     generate
         if (POOL2_ADDRESS) begin : pool2_counter
             logic [4:0] offset;
             logic [3:0] bank;
             assign addr={bank,offset};
-            always_ff @(posedge clk or negedge rst_n) begin
-                if(!rst_n) begin bank<=0; offset<=0; end
-                else if(state==IDLE || state==NEXT_GROUP) begin bank<=0; offset<=0; end
-                else if(state==ISSUE && term!=N-1) begin
-                    if(offset==5'd24) begin
-                        offset<=0;
-                        bank<=bank+1'b1;
-                    end else offset<=offset+1'b1;
+            always_ff @(posedge clk or negedge rst_n)
+                if(!rst_n) begin offset<=0; bank<=0; end
+                else if(state==IDLE) begin offset<=0; bank<=0; end
+                else if(issue && weight_addr[0] && !finish_issue) begin
+                    bank<=bank+1'b1;
+                    if(bank==15) offset<=offset+1'b1;
                 end
-            end
         end else begin : linear_counter
             assign addr=term;
         end
@@ -61,18 +60,18 @@ module dense #(parameter N=400, O=120, LANES=8, M=5084164,
             valid1<=0; valid2<=0; last1<=0; last2<=0;
         end else begin
             done<=0;
-            valid1<=state==ISSUE;
+            valid1<=issue;
             valid2<=valid1;
-            last1<=term==N-1;
+            last1<=finish_issue;
             last2<=last1;
             case(state)
                 IDLE: if(start) begin
                     group_id<=0; term<=0; weight_addr<=0; state<=ISSUE;
                 end
-                ISSUE: begin
+                ISSUE: if(available) begin
                     weight_addr<=weight_addr+1'b1;
-                    if(term==N-1) state<=DRAIN;
-                    else term<=term+1'b1;
+                    if(finish_issue) state<=DRAIN;
+                    else if(!POOL2_ADDRESS || weight_addr[0]) term<=term+1'b1;
                 end
                 DRAIN: if(valid2 && last2) state<=BIAS_SUM;
                 BIAS_SUM: state<=SCALE;
@@ -81,7 +80,7 @@ module dense #(parameter N=400, O=120, LANES=8, M=5084164,
                 FLUSH: state<=WRITE;
                 WRITE: state<=NEXT_GROUP;
                 NEXT_GROUP: if(group_id==GROUPS-1) begin done<=1; state<=IDLE; end
-                    else begin group_id<=group_id+1'b1; term<=0; state<=ISSUE; end
+                    else begin group_id<=group_id+1'b1; term<=0; state<=POOL2_ADDRESS ? BIAS_SUM : ISSUE; end
                 default: state<=IDLE;
             endcase
         end
@@ -123,11 +122,16 @@ module dense #(parameter N=400, O=120, LANES=8, M=5084164,
     generate
     for(l=0;l<LANES;l=l+1) begin: lane
         logic signed [16:0] product;
-        logic signed [31:0] acc;
+        logic signed [31:0] acc, previous;
         always_ff @(posedge clk) begin
             product<=$signed({1'b0,pixel_q})*$signed(word_q[8*l+:8]);
-            if(state==IDLE || state==NEXT_GROUP) acc<=0;
-            else if(valid2) acc<=acc+product;
+            // Rotate only on valid products. Stalls freeze both partial sums.
+            if(state==IDLE || (!POOL2_ADDRESS && state==NEXT_GROUP)) begin
+                acc<=0; previous<=0;
+            end else if(valid2) begin
+                previous<=acc;
+                acc<=(POOL2_ADDRESS ? previous : acc)+product;
+            end
         end
         // The group stays fixed from ISSUE through WRITE. Prefetch its bias
         // during ISSUE. The final product enters acc on the last DRAIN edge.
@@ -136,7 +140,10 @@ module dense #(parameter N=400, O=120, LANES=8, M=5084164,
         assign values[l]=value;
         always_ff @(posedge clk) begin
             if(state==ISSUE) bias_q<=bias[group_id*LANES+l];
-            if(state==BIAS_SUM) value<=acc+bias_q;
+            if(state==BIAS_SUM) begin
+                if(POOL2_ADDRESS) value<=group_id==0 ? previous+bias[l] : acc+bias[LANES+l];
+                else value<=acc+bias_q;
+            end
 
         end
         for(o=l;o<O;o=o+LANES) begin: neuron

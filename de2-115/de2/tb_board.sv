@@ -4,7 +4,9 @@ module tb_board;
     wire tx;
     always #10 clk=!clk;
     wire [6:0] hex0;
-    board dut(clk,key,rx,tx,hex0);
+    wire [6:0] h4,h5,h6,h7;
+    wire [27:0] display_count={h7,h6,h5,h4};
+    board dut(clk,key,rx,tx,hex0,h4,h5,h6,h7);
     localparam BIT_NS=8680;
     logic [7:0] image[0:1023], maps[0:1575], packet[0:46];
     logic [31:0] expected[0:9];
@@ -33,6 +35,8 @@ module tb_board;
         for(int i=0;i<1024;i++) send_byte(image[i]);
         for(int i=0;i<47;i++) receive_byte(packet[i]);
         if(hex0!==7'h78) $fatal(1,"Expected HEX0 digit 7");
+        if({packet[6],packet[5],packet[4],packet[3]}!==32'd3966) $fatal(1,"UART count");
+        if(display_count!=={7'h30,7'h10,7'h02,7'h12}) $fatal(1,"Expected 3965 got %h", display_count);
         if(packet[0]!="L" || packet[1]!="N" || packet[2]!=7) $fatal(1,"Bad header/digit");
         for(int i=0;i<10;i++) begin
             for(int j=0;j<4;j++) score[j*8+:8]=packet[7+4*i+j];
@@ -49,8 +53,11 @@ module tb_board;
         end
         join
         if(hex0!==7'h78) $fatal(1,"Lost digit during map read");
+        if(display_count!=={7'h30,7'h10,7'h02,7'h12}) $fatal(1,"Lost count");
         key=0; repeat(3) @(negedge clk);
         if(hex0!==7'h3f) $fatal(1,"KEY0 failed");
+        if(display_count!=={4{7'h3f}}) $fatal(1,"Timer reset");
+        $display("PASS HEX7..4 display 3965, hold and reset");
         $display("PASS HEX0 digit 7, map hold and KEY0 reset");
         $display("PASS UART image, header, digit, ten logits and 1576 map bytes");
         $finish;

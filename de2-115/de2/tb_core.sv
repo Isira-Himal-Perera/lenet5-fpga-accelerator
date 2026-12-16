@@ -31,6 +31,7 @@ module tb_core;
             @(negedge clk); start=0; cycles=0;
             while(!done && cycles<100000) begin @(negedge clk); cycles++; end
             if(digit!==expected_digit(expected)) $fatal(1,"Argmax mismatch");
+            if(done && cycles!=3965) $fatal(1,"Cycle regression %d",cycles);
             if(!done) $fatal(1,"Timeout %0d",n);
             for(integer i=0;i<10;i++) if(scores[i*32+:32]!==expected[i])
                 $fatal(1,"Score image %0d class %0d: %h vs %h",n,i,scores[i*32+:32],expected[i]);
@@ -42,11 +43,11 @@ module tb_core;
         end
         $finish;
     end
-    // Independently verify every issued address against V5's flat index.
+    // Independently verify every issued address against the spatial-major stream.
     always @(posedge clk) begin
-        if(rst_n && dut.fc1_engine.state==3'd1) begin
-            if(dut.a3[4:0] !== dut.fc1_engine.term%25 ||
-               dut.a3[8:5] !== dut.fc1_engine.term/25)
+        if(rst_n && dut.fc1_engine.issue) begin
+            if(dut.a3[4:0] !== dut.fc1_engine.term/16 ||
+               dut.a3[8:5] !== dut.fc1_engine.term%16)
                 $fatal(1,"FC1 address mismatch at term %d",dut.fc1_engine.term);
         end
     end

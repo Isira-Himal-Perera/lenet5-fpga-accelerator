@@ -22,8 +22,9 @@
 | V8.1 | Parallel convolution and shared scaling | 55.84 | 40% | +2.091 | 6843 |
 | V9 | Window overlap and wider dense layers | 57.15 | 42% | +2.502 | 4737 |
 | V10 | Onboard HEX0 prediction | 54.56 | 42% | +1.670 | 4737 |
+| V11 | Stream Pool2 into FC1 and display cycles | 57.54 | 45% | +2.620 | 3966 |
 
-V6 through V10 use UART counter values in this table. Subtract one cycle for core time. V8 failed synthesis. Use V10 for the first board test. V9 uses 472 multiplier elements compared with 428 for V8.1. See [V9 reports](results/v9) and [V10 reports](results/v10) and [V10 simulation](verification.txt).
+V6 through V11 use UART counter values in this table. Subtract one cycle for core time. V8 failed synthesis. Use V11 for the first board test. V9 uses 472 multiplier elements compared with 428 for V8.1. See [V9 reports](results/v9) and [V10 reports](results/v10), [V11 reports](results/v11) and [V11 simulation](verification.txt).
 
 ## V6 Resource Utilization
 
@@ -55,3 +56,5 @@ V6 through V10 use UART counter values in this table. Subtract one cycle for cor
 The core took 10,334 simulated cycles. The UART bridge counted 10,335 including completion sampling. At 50 MHz that gives 206.7 µs, excluding host transfers. Physical validation remains pending.
 
 [Fit summary](results/v6/board.fit.summary) · [Timing summary](results/v6/board.sta.summary) · [Simulation](results/v6/verification.txt)
+
+V11 uses 51,228 logic elements, 39,926 registers and 472 multiplier elements. Core latency fell from 4,736 to 3,965 cycles at 50 MHz. The minimum hold slack was +0.144 ns.

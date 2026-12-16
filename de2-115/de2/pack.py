@@ -2,6 +2,13 @@ from model import HERE, WEIGHTS, BIAS, SCALES, LAYERS
 
 for name, w, lanes in zip(("fc1", "fc2", "fc3"), WEIGHTS[2:], (60, 28, 10)):
     with (HERE / "rom" / f"{name}.hex").open("w") as out:
+        if name == 'fc1':
+            for position in range(25):
+                for channel in range(16):
+                    for group in range(2):
+                        column = w[group*60:(group+1)*60, channel*25+position]
+                        print(bytes(int(v)&255 for v in column[::-1]).hex(), file=out)
+            continue
         for first in range(0, len(w), lanes):
             for col in range(w.shape[1]):
                 word = sum(

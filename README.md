@@ -2,27 +2,30 @@
 
 Classify a handwritten digit, inspect all ten class scores and view the feature maps after both pooling layers. Start with the Python app on a laptop. The same images can then be checked against the SystemVerilog accelerator.
 
-**Branch** `main` · **Revision** V10 · **FPGA** Cyclone IV E EP4CE115F29C7N
+**Branch** `main` · **Revision** V11 · **FPGA** Cyclone IV E EP4CE115F29C7N
 
 ## Which version should I run?
 
-**Start with [V10 for the DE2-115](https://raw.githubusercontent.com/Isira-Himal-Perera/lenet5-fpga-accelerator/main/de2-115/deployment/v10/LeNet5-V10-Board-Test.zip)** · [SHA-256](de2-115/deployment/v10/SHA256SUMS)
+**Start with [V11 for the DE2-115](https://raw.githubusercontent.com/Isira-Himal-Perera/lenet5-fpga-accelerator/main/de2-115/deployment/v11/LeNet5-V11-Board-Test.zip)** · [SHA-256](de2-115/deployment/v11/SHA256SUMS)
 
 For a board test, download just the ZIP above and follow [the quick start](#board-quick-start). For a laptop-only demo, use the same ZIP and select **Software testing**. For RTL development, use [the source on main](#working-from-source).
 
 | Version | When to use it | Core cycles | Core time at 50 MHz |
 |---|---|---:|---:|
-| **V10** | Recommended first test. Passed simulation and 50 MHz timing. Physical validation pending. | 4,736 | 94.72 µs |
-| **V9** | First fallback for UART and GUI without HEX0. | 4,736 | 94.72 µs |
+| **V11** | Recommended first test. Passed simulation and 50 MHz timing. Physical validation pending. | 3,965 | 79.30 µs |
+| **V10** | First fallback. HEX0 shows the digit. Enter only the digit for the visual test. | 4,736 | 94.72 µs |
+| **V9** | UART and GUI without HEX0. | 4,736 | 94.72 µs |
 | **V8.1** | Older fallback. | 6,842 | 136.84 µs |
 | V8 | Skip. Quartus rejected the original dense layer syntax. V8.1 fixes it. | — | — |
 | V7 | Performance comparison only. Passed 50 MHz timing. | 9,802 | 196.04 µs |
 | **V6** | Older baseline for comparison. | 10,334 | 206.68 µs |
 | V1–V5 | Historical experiments. Skip for deployment. | — | — |
 
-Core times use simulated cycles and exclude serial transfers. Extract each version into a separate folder. For a fallback test, load that version’s SOF and run its own host scripts. All four packages use the filename `board.sof`.
+Core times use simulated cycles and exclude serial transfers. Extract each version into a separate folder. For a fallback test, load that version’s SOF and run its own host scripts. All five packages use the filename `board.sof`.
 
-**First fallback · [V9 for the DE2-115](https://raw.githubusercontent.com/Isira-Himal-Perera/lenet5-fpga-accelerator/main/de2-115/deployment/v9/LeNet5-V9-Board-Test.zip)** · [SHA-256](de2-115/deployment/v9/SHA256SUMS)
+**First fallback · [V10 for the DE2-115](https://raw.githubusercontent.com/Isira-Himal-Perera/lenet5-fpga-accelerator/main/de2-115/deployment/v10/LeNet5-V10-Board-Test.zip)** · [SHA-256](de2-115/deployment/v10/SHA256SUMS)
+
+**Older fallback · [V9 for the DE2-115](https://raw.githubusercontent.com/Isira-Himal-Perera/lenet5-fpga-accelerator/main/de2-115/deployment/v9/LeNet5-V9-Board-Test.zip)** · [SHA-256](de2-115/deployment/v9/SHA256SUMS)
 
 **Older fallback · [V8.1 for the DE2-115](https://raw.githubusercontent.com/Isira-Himal-Perera/lenet5-fpga-accelerator/main/de2-115/deployment/v8.1/LeNet5-V8.1-Board-Test.zip)** · [SHA-256](de2-115/deployment/v8.1/SHA256SUMS)
 
@@ -30,7 +33,9 @@ Older fallback · **[Download LeNet5-V6-Board-Test.zip](https://raw.githubuserco
 
 ## Board quick start
 
-**V10 only.** With power off confirm JP7 is set to 2.5 V (pins 5–6) before programming. See the [Terasic manual](https://www.terasic.com.tw/attachment/archive/502/DE2_115_User_manual.pdf). KEY0 resets the system and shows a dash. In **FPGA UART**, HEX0 holds the last predicted digit. **Software testing** leaves the display unchanged. Use `--visual` only with V10 and type the digit you see after each image. Omit it to automate the UART test.
+**Before powering on for V11**, confirm JP6 is at 3.3 V (pins 7–8) and JP7 at 2.5 V (pins 5–6). Stop if either differs. See the [Terasic manual](https://www.terasic.com.tw/attachment/archive/502/DE2_115_User_manual.pdf).
+
+Press KEY0 for dashes. In **FPGA UART**, HEX7–4 show core cycles and HEX0 shows the digit. With `--visual`, type both readings separated by a space. Sample 0 should give `3965 7`, sample 1 `3965 2`. The UART count includes one extra clock. Omit `--visual` for automated testing. Software testing leaves the displays unchanged. Use the included instructions for older versions.
 
 > [!IMPORTANT]
 > **All versions need two connections for the full board test.** The USB-Blaster alone can program the FPGA, but it cannot transfer images or predictions in this design.
@@ -45,7 +50,7 @@ Use the selected ZIP to test the DE2-115 without compiling RTL or cloning the re
 3. Use Quartus Programmer and USB-Blaster to load `de2/output_files/board.sof`. Connect a separate USB-to-RS-232 adapter to the DB9 port. Follow the [board test](#board-test) from the extracted `de2` directory.
 4. Save the ten PASS lines or the first error, along with the OS and serial port. Expected digits in sample order are `7 2 1 0 4 1 4 9 5 9`. Reopen the app and select **FPGA UART** after the test.
 
-For V10 and V9 expect **4,737** cycles. For V8.1 expect **6,843** cycles in the UART response. V6 reports **10,335**. The bridge counts one extra cycle when sampling completion. Include the version and port when sharing results.
+Expect **3,966** UART cycles for V11 and **4,737** for V10 and V9. For V8.1 expect **6,843** cycles in the UART response. V6 reports **10,335**. The bridge counts one extra cycle when sampling completion. Include the version and port when sharing results.
 
 
 Reprogram the FPGA after a power cycle. The ZIP contains a volatile configuration.
@@ -55,7 +60,7 @@ Reprogram the FPGA after a power cycle. The ZIP contains a volatile configuratio
 [Ubuntu](#ubuntu) · [Windows](#windows) · [First prediction](#first-prediction) · [RTL simulation](#rtl-simulation) · [Quartus](#quartus) · [Board test](#board-test) · [Results](#results)
 
 > [!IMPORTANT]
-> **V10 meets 50 MHz across all three timing corners.** The lowest reported Fmax is 54.56 MHz. Physical validation is pending. Quartus used default drive strengths on UART_TXD and HEX0 and default slew rates on HEX0.
+> **V11 meets 50 MHz across all three timing corners.** The lowest reported Fmax is 57.54 MHz. Physical validation is pending. Quartus used default drive strengths on UART_TXD and the display pins and default slew rates on HEX0.
 
 | Goal | Tools | Board needed? |
 |---|---|---|
@@ -145,14 +150,14 @@ bash test.sh && python3 stress.py
 
 Run `git rev-parse HEAD` in both checkouts and compare hashes before comparing results. Local edits do not sync automatically. Return to native PowerShell for the Windows Quartus steps.
 
-### Expected V10 results
+### Expected V11 results
 
 | Test | Pass criteria |
 |---|---|
 | `tb_hex.sv` | Digits 0–9, invalid codes, hold and reset |
 | `tb_argmax.sv` | 1,012 signed comparisons, including ties and extremes |
-| `tb_core.sv` | Ten images, all scores and pooled values match, 4,736 cycles per image |
-| `tb_board.sv` | UART header, digit, ten logits and 1,576 feature-map bytes match, 4,737 reported cycles |
+| `tb_core.sv` | Ten images, all scores and pooled values match, 3,965 cycles per image |
+| `tb_board.sv` | UART header, digit, ten logits and 1,576 feature-map bytes match, 3,966 reported cycles |
 | `stress.py` | All ten scores and both pooled maps match for 6 synthetic patterns and 44 seeded random inputs |
 
 The bridge samples the registered completion signal one clock later. See the [recorded test output](de2-115/verification.txt). The ten examples check implementation consistency and do not establish full MNIST accuracy.
@@ -168,10 +173,10 @@ Make the Quartus tools available in the active terminal. Adjust the example inst
 ```bash
 export PATH="$HOME/intelFPGA_lite/23.1std/quartus/bin:$PATH"
 quartus_sh --version
-bash verify_v10.sh
+bash verify_v11.sh
 ```
 
-The V10 script runs the standard simulations and 50 additional stress inputs, regenerates ROMs and builds the project. Check the exit status and `~/Downloads/lenet5_V10_reports.zip`. A failure can also produce a ZIP. For compilation only, use `bash build.sh`.
+The V11 script runs the standard simulations and 50 additional stress inputs, regenerates ROMs and builds the project. Check the exit status and `~/Downloads/lenet5_V11_reports.zip`. A failure can also produce a ZIP. For compilation only, use `bash build.sh`.
 
 ### Windows PowerShell
 
@@ -198,7 +203,7 @@ Check the Fitter resource totals, setup and hold slack at every corner, recovery
 
 Use a build verified for its actual clock. The following procedure is for hardware validation after reviewing the timing and pin reports.
 
-1. Confirm JP7 is at 2.5 V with power off. Connect board power and the USB-Blaster programming cable. Set the programming switch to RUN. In **Tools → Programmer**, select USB-Blaster and JTAG, add the matching `.sof`, tick **Program/Configure**, then click **Start**.
+1. Confirm JP6 is at 3.3 V and JP7 is at 2.5 V with power off. Connect board power and the USB-Blaster programming cable. Set the programming switch to RUN. In **Tools → Programmer**, select USB-Blaster and JTAG, add the matching `.sof`, tick **Program/Configure**, then click **Start**.
 2. Connect a USB-to-RS-232 adapter to the board's DB9 UART. Use the appropriate crossover for two DTE ports. A TTL-only adapter is unsuitable for DB9 RS-232 levels. The USB-Blaster handles programming and the serial adapter carries images and results.
 3. Press and release **KEY0**. Close other serial monitors. Identify the port and substitute its name below.
 
@@ -222,18 +227,18 @@ Expect ten PASS lines from the board check. In the app choose **FPGA UART**, ent
 
 ## Results
 
-V10 adds HEX0 and keeps V9’s compute schedule. It overlaps window preparation with convolution and uses 60 FC1 lanes and 28 FC2 lanes. Four lanes share one scaling multiplier. The core takes 30.8% less time than V8.1. The theoretical compute rate is 10,557 images/s. At 115200 baud, sending an image and receiving scores alone takes about 93 ms. Physical measurements are pending.
+V11 starts FC1 as soon as pooled positions become available. Two alternating sums per lane process 120 neurons across 60 lanes. Keep the V11 FC1 ROM and RTL together. Core time fell 16.28% from V10 with the same multiplier count. At 50 MHz the theoretical compute rate is 12,610 images/s. At 115200 baud, image upload and score return alone take about 93 ms. Physical measurements are pending.
 
-| V10 metric | Recorded result |
+| V11 metric | Recorded result |
 |---|---:|
-| Worst reported Fmax | 54.56 MHz |
-| Worst setup slack at 50 MHz | +1.670 ns |
-| Worst hold slack | +0.113 ns |
-| Logic elements | 48,033 / 114,480 |
-| Memory bits | 1,334,995 / 3,981,312 |
+| Worst reported Fmax | 57.54 MHz |
+| Worst setup slack at 50 MHz | +2.620 ns |
+| Worst hold slack | +0.144 ns |
+| Logic elements | 51,228 / 114,480 |
+| Memory bits | 1,329,683 / 3,981,312 |
 | 9-bit multiplier elements | 472 / 532 |
 
-[Optimization history](de2-115/PERFORMANCE.md) · [V10 summaries](de2-115/results/v10) · [UART protocol and source files](de2-115/de2/README.md)
+[Optimization history](de2-115/PERFORMANCE.md) · [V11 summaries](de2-115/results/v11) · [UART protocol and source files](de2-115/de2/README.md)
 
 ## Troubleshooting
 

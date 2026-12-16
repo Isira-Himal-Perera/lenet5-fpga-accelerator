@@ -6,3 +6,4 @@ set_false_path -to [get_ports UART_TXD]
 
 # No external capture clock on LED segments.
 set_false_path -to [get_ports {HEX0[*]}]
+set_false_path -to [get_ports {HEX4[*] HEX5[*] HEX6[*] HEX7[*]}]
