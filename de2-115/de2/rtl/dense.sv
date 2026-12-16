@@ -16,8 +16,15 @@ module dense #(parameter N=400, O=120, LANES=8, M=5084164,
         $readmemh(WF,weights);
         $readmemh(BF,bias);
     end
-    typedef enum logic[2:0] {IDLE,ISSUE,DRAIN,BIAS_SUM,SCALE,SCALE_ODD,WRITE,NEXT_GROUP} state_t;
+    typedef enum logic[2:0] {IDLE,ISSUE,DRAIN,BIAS_SUM,SCALE,FLUSH,WRITE,NEXT_GROUP} state_t;
     state_t state;
+    // Four MAC lanes share a scale pipeline. Allow two clocks
+    // for the registered selector and product before capturing each result.
+    logic [2:0] phase;
+    always_ff @(posedge clk or negedge rst_n)
+        if(!rst_n) phase<=0;
+        else if(state==SCALE) phase<=phase+1'b1;
+        else phase<=0;
     logic [$clog2(N)-1:0] term;
     logic [$clog2(GROUPS+1)-1:0] group_id;
     logic [$clog2(GROUPS*N)-1:0] weight_addr;
@@ -69,8 +76,9 @@ module dense #(parameter N=400, O=120, LANES=8, M=5084164,
                 end
                 DRAIN: if(valid2 && last2) state<=BIAS_SUM;
                 BIAS_SUM: state<=SCALE;
-                SCALE: state<=M==0 ? WRITE : SCALE_ODD;
-                SCALE_ODD: state<=WRITE;
+                SCALE: if(M==0) state<=WRITE;
+                       else if(phase==5) state<=FLUSH;
+                FLUSH: state<=WRITE;
                 WRITE: state<=NEXT_GROUP;
                 NEXT_GROUP: if(group_id==GROUPS-1) begin done<=1; state<=IDLE; end
                     else begin group_id<=group_id+1'b1; term<=0; state<=ISSUE; end
@@ -78,23 +86,36 @@ module dense #(parameter N=400, O=120, LANES=8, M=5084164,
             endcase
         end
     end
-    // Adjacent lanes share one scale multiplier over two clocks.
-    // Even results are held while odd results enter the product register.
     wire signed [31:0] values[0:LANES-1];
-    wire signed [63:0] products[0:LANES-1];
-    genvar j;
+    wire [7:0] quant[0:LANES-1];
+    genvar j,k;
     generate
-    for(j=0;j<LANES;j=j+2) begin: shared_scale
-        localparam ODD=(j+1<LANES) ? j+1 : j;
-        logic signed [63:0] prod, even_hold;
-        wire signed [31:0] selected=(state==SCALE) ? values[j] : values[ODD];
+    for(j=0;j<LANES;j=j+4) begin: shared_scale
+        localparam B=(j+1<LANES) ? j+1 : j;
+        localparam D=(j+2<LANES) ? j+2 : j;
+        localparam E=(j+3<LANES) ? j+3 : j;
+        logic signed [31:0] selected;
+        logic signed [63:0] scaled;
         always_ff @(posedge clk) begin
-            prod<=selected*$signed(M);
-            if(state==SCALE_ODD) even_hold<=prod;
+            case(phase[1:0])
+                0: selected<=values[j];
+                1: selected<=values[B];
+                2: selected<=values[D];
+                default: selected<=values[E];
+            endcase
+            scaled<=selected*$signed(M);
         end
-        assign products[j]=even_hold;
-        if(j+1<LANES) begin: odd_result
-            assign products[j+1]=prod;
+        wire [31:0] rounded=scaled[63:32]+
+            ((scaled[31:0]>32'h80000000) ||
+             (scaled[31:0]==32'h80000000 && scaled[32]));
+        wire [7:0] clipped=scaled[63] ? 8'd0 : ((rounded>255) ? 8'd255 : rounded[7:0]);
+        for(k=0;k<4;k=k+1) begin: slots
+            if(j+k<LANES) begin: slot
+                logic [7:0] held;
+                always_ff @(posedge clk)
+                    if(state==SCALE && phase==k+2) held<=clipped;
+                assign quant[j+k]=M==0 ? 8'd0 : held;
+            end
         end
     end
     endgenerate
@@ -111,23 +132,19 @@ module dense #(parameter N=400, O=120, LANES=8, M=5084164,
         // The group stays fixed from ISSUE through WRITE. Prefetch its bias
         // during ISSUE. The final product enters acc on the last DRAIN edge.
         logic signed [31:0] bias_q, value;
-        wire signed [63:0] scaled=products[l];
+
         assign values[l]=value;
         always_ff @(posedge clk) begin
             if(state==ISSUE) bias_q<=bias[group_id*LANES+l];
             if(state==BIAS_SUM) value<=acc+bias_q;
 
         end
-        // Nearest-even rounding, followed by ReLU and unsigned saturation.
-        wire [31:0] rounded=scaled[63:32]+
-            ((scaled[31:0]>32'h80000000) ||
-             (scaled[31:0]==32'h80000000 && scaled[32]));
         for(o=l;o<O;o=o+LANES) begin: neuron
             logic [7:0] feature;
             logic [31:0] score;
             always_ff @(posedge clk) if(state==WRITE && group_id==o/LANES) begin
                 score<=value;
-                feature<=(value<=0) ? 8'd0 : (rounded>255) ? 8'd255 : rounded[7:0];
+                feature<=quant[l];
             end
             assign features[o*8+:8]=feature;
             assign scores[o*32+:32]=score;

@@ -1,0 +1,24 @@
+0 7 max absolute score delta 0
+1 2 max absolute score delta 0
+2 1 max absolute score delta 0
+3 0 max absolute score delta 0
+4 4 max absolute score delta 0
+5 1 max absolute score delta 0
+6 4 max absolute score delta 0
+7 9 max absolute score delta 0
+8 5 max absolute score delta 0
+9 9 max absolute score delta 0
+golden activation mismatches [np.int64(0), np.int64(0), np.int64(0), np.int64(0), np.int64(0), np.int64(0)]
+PASS 1012 signed argmax cases including ties and extreme values
+PASS image 0 digit 7 cycles 6842
+PASS image 1 digit 2 cycles 6842
+PASS image 2 digit 1 cycles 6842
+PASS image 3 digit 0 cycles 6842
+PASS image 4 digit 4 cycles 6842
+PASS image 5 digit 1 cycles 6842
+PASS image 6 digit 4 cycles 6842
+PASS image 7 digit 9 cycles 6842
+PASS image 8 digit 5 cycles 6842
+PASS image 9 digit 9 cycles 6842
+UART core cycles 6843
+PASS UART image, header, digit, ten logits and 1576 map bytes

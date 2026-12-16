@@ -5,13 +5,16 @@ grep -q 'map_rom' rtl/core.sv
 grep -q 'MAP_CAPTURE' rtl/lenet_io_bridge.sv
 grep -q 'BIAS_SUM' rtl/dense.sv
 grep -q 'pool2_counter' rtl/dense.sv
-grep -q "LANES(30)" rtl/core.sv
-grep -q "LANES(14)" rtl/core.sv
-echo "V8 working directory: $PWD"
+grep -q "LANES(60)" rtl/core.sv
+grep -q "LANES(28)" rtl/core.sv
+echo "V9 working directory: $PWD"
 grep -q 'shared_scale' rtl/dense.sv
 grep -q 'GROUPS=C==1 ? 2 : 4' rtl/conv_stage.sv
 status=0
 bash test.sh 2>&1 | tee simulation.log || status=$?
+if (( status == 0 )); then
+    python3 stress.py 2>&1 | tee -a simulation.log || status=$?
+fi
 if (( status == 0 )); then
 bash build.sh || status=$?
 fi
@@ -20,10 +23,10 @@ grep -E '^; +[0-9.]+ MHz' output_files/board.sta.rpt || true
 python3 - <<'PY'
 from pathlib import Path
 from zipfile import ZipFile,ZIP_DEFLATED
-out=Path.home()/'Downloads'/'lenet5_V8_reports.zip'
+out=Path.home()/'Downloads'/'lenet5_V9_reports.zip'
 out.parent.mkdir(exist_ok=True)
 with ZipFile(out,'w',ZIP_DEFLATED) as z:
-    for pattern in ('output_files/*.rpt','output_files/*.summary','*.log','board.qsf','board.sdc','rtl/*.sv','pack.py','tb*.sv'):
+    for pattern in ('output_files/*.rpt','output_files/*.summary','*.log','board.qsf','board.sdc','rtl/*.sv','pack.py','stress.py','tb*.sv'):
         for f in Path('.').glob(pattern):
             z.write(f,'de2/'+str(f))
     for pattern in ('rtl/layers/*.sv','rtl/common/*.sv'):

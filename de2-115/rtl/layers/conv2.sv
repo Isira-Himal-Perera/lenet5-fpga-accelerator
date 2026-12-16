@@ -31,6 +31,7 @@ module conv2 #(
     output logic [3:0] channel_out,
 
     output logic valid_out,
+    output logic advance,
     output logic done
 );
 
@@ -51,7 +52,10 @@ module conv2 #(
     logic [3:0] filt;
     logic [$clog2(ROWS)-1:0] row;
     logic busy;
-    assign ready = !busy;
+    // The final issue still reads the previous registered window.
+    // A simultaneous start loads the following window for the next edge.
+    assign ready = !busy || row==ROWS-1;
+    assign advance = !busy || row>=ROWS-2;
     logic [9:0] active, final_ch;
     logic [3:0] tag [0:9];
     integer t;

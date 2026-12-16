@@ -20,8 +20,9 @@
 | V6 | FC1 channel and offset counters | 58.62 | 39% | +2.941 | 10335 |
 | V7 | Wider dense layers | 58.19 | 41% | +2.815 | 9803 |
 | V8.1 | Parallel convolution and shared scaling | 55.84 | 40% | +2.091 | 6843 |
+| V9 | Window overlap and wider dense layers | 57.15 | 42% | +2.502 | 4737 |
 
-V6 through V8.1 use UART counter values in this table. Subtract one cycle for core time. V8 failed synthesis. Use V8.1 for board testing. Its 428 multiplier elements compare with 505 for V7. See [V8.1 reports](results/v8.1) and [simulation](verification.txt).
+V6 through V9 use UART counter values in this table. Subtract one cycle for core time. V8 failed synthesis. Use V9 for the first board test. V9 uses 472 multiplier elements compared with 428 for V8.1. See [V9 reports](results/v9) and [simulation](verification.txt).
 
 ## V6 Resource Utilization
 

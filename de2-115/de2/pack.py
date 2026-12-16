@@ -1,6 +1,6 @@
 from model import HERE, WEIGHTS, BIAS, SCALES, LAYERS
 
-for name, w, lanes in zip(("fc1", "fc2", "fc3"), WEIGHTS[2:], (30, 14, 10)):
+for name, w, lanes in zip(("fc1", "fc2", "fc3"), WEIGHTS[2:], (60, 28, 10)):
     with (HERE / "rom" / f"{name}.hex").open("w") as out:
         for first in range(0, len(w), lanes):
             for col in range(w.shape[1]):
