@@ -1,6 +1,15 @@
-# DE2-115 · V11
+# LeNet-5 on the DE2-115
 
-[Download V11 and follow the board guide](../README.md#which-version-should-i-run). Use V10 as the first fallback and V6 for comparison. Physical testing is pending.
+| Version | Where to start | Connections |
+|---|---|---|
+| V12 JTAG | [Precompiled board guide](../README.md#v12-quick-start-with-the-precompiled-design) · [Source](v12-jtag/de2) | USB-Blaster for programming, images and results |
+| V11 UART | [Board guide](../README.md#v11-uart-board-quick-start) · [Source](de2) | USB-Blaster for programming and RS-232 for images and results |
+
+Use the matching programming file and Python app. Both builds require board power. Physical testing is pending.
+
+## V11 UART
+
+[Download V11 and follow the board guide](../README.md#v11-and-earlier-uart-versions). Use V10 as the first fallback and V6 for comparison. Physical testing is pending.
 
 From `de2`, run `bash verify_v11.sh` on Ubuntu to simulate and compile. Expect 3,965 core cycles and 3,966 cycles over UART. Keep `rtl` and `sw/export` alongside `de2`.
 
