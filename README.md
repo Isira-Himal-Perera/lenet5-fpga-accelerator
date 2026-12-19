@@ -1,59 +1,188 @@
-# LeNet-5 on the Terasic DE2-115
+# LeNet-5 V12 on the Terasic DE2-115
 
-Classify a handwritten digit, inspect all ten class scores and view the feature maps after both pooling layers. Start with the Python app on a laptop. The same images can then be checked against the SystemVerilog accelerator.
+Draw or upload one handwritten digit. The Cyclone IV E FPGA classifies it, shows the digit on **HEX0** and the core clock count on **HEX7–HEX4**, then returns ten class scores and optional feature maps to the Python app.
 
-**Branch** `main` · **Revisions** V12 JTAG and V11 UART · **FPGA** Cyclone IV E EP4CE115F29C7N
+**One USB-Blaster cable carries programming, images and results.** Supply power separately. V12 uses JTAG throughout. Leave the DB9 port disconnected.
 
-## Which version should I run?
+| What you want to do | Start here |
+|---|---|
+| Run the demo without Git or a compiler | [Precompiled V12 ZIP](#v12-quick-start-with-the-precompiled-design) |
+| Use a fresh or existing Git checkout | [Get V12 with Git](#get-v12-with-git) |
+| Try sample images on a laptop | [Software test](#software-test) |
+| Program the board and compare predictions | [Hardware test](#hardware-test) |
+| Change the RTL or host app | [Development workflow](#development-workflow) |
+| Use the older two-cable UART design | [V11 guide and historical downloads](de2-115/V11-UART.md) |
 
-> [!IMPORTANT]
-> **V12 JTAG uses one USB-Blaster data cable.** It programs the FPGA, sends images and returns predictions, scores and optional feature maps. No DB9 adapter or serial port is required. The board needs its own power supply.
->
-> **V11 UART uses two data connections.** USB-Blaster programs the FPGA. A separate RS-232 connection carries images and results. Keep each version’s `board.sof` with its matching app.
-
-| Goal | Choose | Core time at 50 MHz |
-|---|---|---:|
-| Use USB-Blaster for both programming and image transfer | [V12 JTAG](#v12-quick-start-with-the-precompiled-design) · precompiled ZIP or source | 3,441 clocks · 68.82 µs |
-| Use a precompiled design with a separate RS-232 connection | [V11 UART](#v11-uart-board-quick-start) | 3,965 clocks · 79.30 µs |
-| Try the app without a board | Software testing mode in either version | Depends on CPU |
-
-V12 reduces core latency by 13.2%. This excludes cable transfer and Quartus startup. **Physical JTAG validation is pending.** Use the matching app and programming file for each version.
+**Build status** · Simulation and Quartus compilation passed. Physical JTAG testing is pending. The simulated core takes **3,441 cycles at 50 MHz (68.82 µs)**. The app also shows the total JTAG session time, including Quartus startup and transfers.
 
 ## V12 quick start with the precompiled design
 
 [Download the V12 JTAG board ZIP](https://raw.githubusercontent.com/Isira-Himal-Perera/lenet5-fpga-accelerator/main/de2-115/deployment/v12-jtag/LeNet5-V12-JTAG-Board-Test.zip) · [SHA-256](de2-115/deployment/v12-jtag/SHA256SUMS) · [Ubuntu instructions](de2-115/deployment/v12-jtag/README.md)
 
-Extract the entire ZIP and open **START-HERE.txt**. Keep `de2` and `sw` together. The ZIP includes the programming file, app, test images and comparison script. Quartus STP and USB-Blaster drivers are required. Skip the source build below when using the ZIP.
+Extract the whole ZIP, keeping `de2` and `sw` together. Open a terminal in the folder containing `START-HERE.txt`, run `cd de2`, then continue with [Python setup](#python-setup). The ZIP includes the compiled `output_files/board.sof`. You can skip cloning and compilation.
 
-Follow **START-HERE.txt** to install dependencies and program the board. Tap KEY0 after programming. In the extracted `de2` folder with the Python environment active, run `python3 jtag_host.py` and check for ten PASS lines. Then run `python3 app.py` and select **FPGA JTAG**.
+## Get V12 with Git
 
-| Version | Source directory | Board check | Sample 0 on HEX7–HEX4 / HEX0 |
-|---|---|---|---|
-| V12 JTAG | [v12-jtag/de2](de2-115/v12-jtag/de2) | `python3 jtag_host.py` | `3441` / `7` |
-| V11 UART | [de2-115/de2](de2-115/de2) | `python3 verify_board.py PORT --visual` with your serial port | `3965` / `7` |
+On Ubuntu, install the basic tools once.
 
-Both versions drive the displays directly from the FPGA. **Software testing** leaves the board unchanged. For V12, skip the UART instructions below.
+```bash
+sudo apt update
+sudo apt install -y git unzip python3 python3-venv python3-tk
+```
 
-## V12 single-cable setup on Ubuntu from source
+**New checkout** · Open a terminal in the parent directory where you want to keep the project.
 
-From the repository root, with Python 3, Tk, venv, Verilator 5, make, g++ and Quartus Prime Lite with Cyclone IV support installed, run the following. Adjust the Quartus path as needed.
+```bash
+git clone --branch main https://github.com/Isira-Himal-Perera/lenet5-fpga-accelerator.git
+cd lenet5-fpga-accelerator
+```
+
+**Existing checkout** · Open a terminal at the repository root. Save any local changes first. If the pull reports divergent history, review it before proceeding.
+
+```bash
+git status
+git switch main && git pull --ff-only origin main
+git log -1 --oneline
+```
+
+Choose **one** of these routes from the repository root. The V12 source folder is `de2-115/v12-jtag/de2`. The shorter path `de2-115/de2` opens the legacy UART project.
+
+### A. Use the compiled Git package
+
+Use this for a board demo. Verify the ZIP from your checkout and unpack it outside the working tree. Keep the same terminal open.
+
+```bash
+cd de2-115/deployment/v12-jtag &&
+sha256sum -c SHA256SUMS &&
+demo=$(mktemp -d "$HOME/lenet-v12-demo-XXXXXX") &&
+unzip -q LeNet5-V12-JTAG-Board-Test.zip -d "$demo" &&
+cd "$demo/de2" &&
+pwd
+```
+
+Expect `LeNet5-V12-JTAG-Board-Test.zip: OK`. Save the printed directory for next time. A later `git pull` updates the repository ZIP. Repeat extraction to use the new demo.
+
+### B. Work directly from source
+
+Use this for editing, simulation or a fresh FPGA build.
 
 ```bash
 cd de2-115/v12-jtag/de2
-export PATH="$HOME/intelFPGA_lite/23.1std/quartus/bin:$PATH"
+```
+
+The Python model works immediately after setup. For a board test with your changes, [build the design](#development-workflow) first. A fresh source checkout has no generated SOF in this directory.
+
+## Python setup
+
+Run these commands inside the selected V12 `de2` directory. In later sessions, return to the same directory and run only the activation command.
+
+**Ubuntu**
+
+```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python3 -m pip install -r requirements.txt
-bash verify_v12.sh
 ```
 
-Review the reports before programming. Connect the powered DE2-115 in RUN mode via USB-Blaster. Run `jtagconfig`. Only if cable 1 shows the EP4CE115 at position 1, run
+**Windows PowerShell** · With Git for Windows and Python 3 including Tk installed, run the same clone command above, then `cd de2-115\v12-jtag\de2`. Alternatively, open PowerShell in the extracted ZIP's `de2` folder for a board demo.
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe model.py
+.\.venv\Scripts\python.exe app.py
+```
+
+Use that same Python executable for `jtag_host.py`. For hardware, make sure `jtagconfig`, `quartus_pgm` and `quartus_stp` are available in the native Windows terminal. Windows commands are provided for convenience and have not been validated on hardware.
+
+## Software test
+
+```bash
+python3 model.py
+python3 app.py
+```
+
+Look for zero score differences on all ten images and zero activation mismatches. Choose **Software testing**, select sample **0**, click **Load MNIST sample**, then **Run inference**. Expect **7**. This checks the CPU model only. Close the GUI before the hardware check.
+
+## Hardware test
+
+Install Quartus Prime Lite with Cyclone IV support, Quartus STP and the USB-Blaster driver. The recorded build used 23.1std.1. Connect one powered DE2-115 in RUN mode through its USB-Blaster port. Close other JTAG clients.
+
+```bash
+export PATH="$HOME/intelFPGA_lite/23.1std/quartus/bin:$PATH"
+command -v quartus_stp
+ls -lh output_files/board.sof
+jtagconfig
+```
+
+Adjust the Quartus path for your installation. Use the following command only when cable **1** shows the EP4CE115 at chain position **1**. Otherwise select the actual device in Quartus Programmer and load the V12 SOF.
 
 ```bash
 quartus_pgm -c 1 -m JTAG -o "p;output_files/board.sof@1"
 ```
 
-Tap KEY0. Run `python3 jtag_host.py` to compare ten images with Python. Sample 0 should show 7 on HEX0 and 3441 on HEX7–HEX4. Then run `python3 app.py`, choose **FPGA JTAG** and load a sample. Send one image at a time. No serial port is needed.
+After successful programming, tap **KEY0** once. Run the automated comparison before opening the GUI.
+
+```bash
+python3 jtag_host.py && python3 app.py
+```
+
+Expect ten PASS lines. The host compares all ten scores, both sets of pooled maps and the bridge count for every image. The board holds the **last** result. To see **3441** and **7** again, rerun sample 0 in **FPGA JTAG** mode.
+
+## Development workflow
+
+Start from the repository root on `main` with a clean working tree. Pick an unused branch name. Use the source directory even if you previously ran the ZIP.
+
+```bash
+git switch -c feature/v12-experiment
+cd de2-115/v12-jtag/de2
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install -r requirements.txt
+sudo apt install -y verilator build-essential
+verilator --version
+```
+
+Use Verilator 5. Choose a check based on your change.
+
+| Check | Command in the source `de2` folder | Expected result |
+|---|---|---|
+| RTL simulation without hardware | `bash test.sh && python3 stress.py` | Display, argmax, ten images, simulated mailbox and 50 stress inputs |
+| Complete verification with Quartus | `bash verify_v12.sh` | Simulations, compilation, timing and pin checks |
+| Compilation only | `bash build.sh` | Regenerated ROMs and a new `output_files/board.sof` |
+
+For Quartus commands, set the PATH shown under [Hardware test](#hardware-test). Check the script exit status and review `build.log`, `output_files/board.fit.summary` and `output_files/board.sta.summary`. The full script can write `~/Downloads/lenet5_V12_JTAG_reports.zip` even on failure. Reprogram after RTL changes. Editing Python alone does not change the bitstream.
+
+| To change | File in the V12 source tree |
+|---|---|
+| Drawing, uploads and score display | [app.py](de2-115/v12-jtag/de2/app.py) |
+| CPU model and ROM layout | [model.py](de2-115/v12-jtag/de2/model.py) and [pack.py](de2-115/v12-jtag/de2/pack.py) |
+| JTAG transactions | [jtag_host.py](de2-115/v12-jtag/de2/jtag_host.py), [transfer.tcl](de2-115/v12-jtag/de2/transfer.tcl) and [jtag_link.sv](de2-115/v12-jtag/de2/rtl/jtag_link.sv) |
+| Packet decoding and data return | [lenet_io_bridge.sv](de2-115/v12-jtag/de2/rtl/lenet_io_bridge.sv) |
+| Scheduling and classification | [core.sv](de2-115/v12-jtag/de2/rtl/core.sv) and [dense.sv](de2-115/v12-jtag/de2/rtl/dense.sv) |
+| Display, clock and pin mapping | [board.sv](de2-115/v12-jtag/de2/rtl/board.sv), [board.sdc](de2-115/v12-jtag/de2/board.sdc) and [board.qsf](de2-115/v12-jtag/de2/board.qsf) |
+
+After testing, review generated changes. For example, for a GUI-only change, run these commands from the source `de2` folder. Substitute the files you actually edited. Push to your own branch and open a pull request against `main`.
+
+```bash
+git status --short
+git diff -- app.py
+git add -- app.py
+git diff --cached --check &&
+git commit -m "Update V12 image preview" &&
+git push -u origin HEAD
+```
+
+## V12 troubleshooting
+
+| Symptom | What to check |
+|---|---|
+| GUI asks for a COM port or shows FPGA UART | Open the V12 app in `v12-jtag/de2` or the V12 ZIP. |
+| No SOF file | Use route A or compile the source in route B. |
+| No board in `jtagconfig` | Check power, USB-Blaster port, cable, driver and USB permissions. |
+| Missing LN12 or a timeout | Close other JTAG clients. Program the V12 SOF, tap KEY0, then retry the test. |
+| 3,442 reported instead of 3,441 | The bridge samples completion one clock after the core. |
+| Laptop prediction works but HEX0 stays unchanged | Check the selected mode. Software testing runs entirely on the laptop. |
 
 ## V12 | Upload an image and read the result
 
@@ -147,276 +276,7 @@ Conv1 uses the most logic cells. Conv2 uses 100 of the 187 occupied M9K blocks. 
 
 Quartus Lite 23.1std.1 compiled with 0 errors and 65 warnings. The design uses 51% of logic elements, 33% of memory bits and 85% of nine-bit multiplier elements. Worst core setup and hold slack were +2.331 ns and +0.121 ns. All 30 reported checks had positive slack. Reserved JTAG ports TDI, TMS and TDO lack external delay constraints. The fitter flagged missing drive strength and slew rate settings on display pins.
 
-## V11 and earlier UART versions
+## Other implementations
 
-The setup, Windows instructions and board tests below apply to the UART project.
-
-**UART download · [V11 for the DE2-115](https://raw.githubusercontent.com/Isira-Himal-Perera/lenet5-fpga-accelerator/main/de2-115/deployment/v11/LeNet5-V11-Board-Test.zip)** · [SHA-256](de2-115/deployment/v11/SHA256SUMS)
-
-For a board test, download just the ZIP above and follow [the quick start](#v11-uart-board-quick-start). For a laptop-only demo, use the same ZIP and select **Software testing**. For RTL development, use [the source on main](#v11-uart-working-from-source).
-
-| Version | When to use it | Core cycles | Core time at 50 MHz |
-|---|---|---:|---:|
-| **V11** | First choice for UART. Passed simulation and 50 MHz timing. Physical validation pending. | 3,965 | 79.30 µs |
-| **V10** | First fallback. HEX0 shows the digit. Enter only the digit for the visual test. | 4,736 | 94.72 µs |
-| **V9** | UART and GUI without HEX0. | 4,736 | 94.72 µs |
-| **V8.1** | Older fallback. | 6,842 | 136.84 µs |
-| V8 | Skip. Quartus rejected the original dense layer syntax. V8.1 fixes it. | — | — |
-| V7 | Performance comparison only. Passed 50 MHz timing. | 9,802 | 196.04 µs |
-| **V6** | Older baseline for comparison. | 10,334 | 206.68 µs |
-| V1–V5 | Historical experiments. Skip for deployment. | — | — |
-
-Core times use simulated cycles and exclude serial transfers. Extract each version into a separate folder. For a fallback test, load that version’s SOF and run its own host scripts. All five UART packages use the filename `board.sof`.
-
-**First fallback · [V10 for the DE2-115](https://raw.githubusercontent.com/Isira-Himal-Perera/lenet5-fpga-accelerator/main/de2-115/deployment/v10/LeNet5-V10-Board-Test.zip)** · [SHA-256](de2-115/deployment/v10/SHA256SUMS)
-
-**Older fallback · [V9 for the DE2-115](https://raw.githubusercontent.com/Isira-Himal-Perera/lenet5-fpga-accelerator/main/de2-115/deployment/v9/LeNet5-V9-Board-Test.zip)** · [SHA-256](de2-115/deployment/v9/SHA256SUMS)
-
-**Older fallback · [V8.1 for the DE2-115](https://raw.githubusercontent.com/Isira-Himal-Perera/lenet5-fpga-accelerator/main/de2-115/deployment/v8.1/LeNet5-V8.1-Board-Test.zip)** · [SHA-256](de2-115/deployment/v8.1/SHA256SUMS)
-
-Older fallback · **[Download LeNet5-V6-Board-Test.zip](https://raw.githubusercontent.com/Isira-Himal-Perera/lenet5-fpga-accelerator/main/de2-115/deployment/v6/LeNet5-V6-Board-Test.zip)** · [SHA-256 checksum](de2-115/deployment/v6/SHA256SUMS)
-
-## V11 UART Board quick start
-
-**Before powering on for V11**, confirm JP6 is at 3.3 V (pins 7–8) and JP7 at 2.5 V (pins 5–6). Stop if either differs. See the [Terasic manual](https://www.terasic.com.tw/attachment/archive/502/DE2_115_User_manual.pdf).
-
-Press KEY0 for dashes. In **FPGA UART**, HEX7–4 show core cycles and HEX0 shows the digit. With `--visual`, type both readings separated by a space. Sample 0 should give `3965 7`, sample 1 `3965 2`. The UART count includes one extra clock. Omit `--visual` for automated testing. Software testing leaves the displays unchanged. Use the included instructions for older versions.
-
-> [!IMPORTANT]
-> **The following two connections apply only to UART builds.** For V12, use the [single-cable JTAG instructions](#v12-quick-start-with-the-precompiled-design).
->
-> 1. **USB-Blaster (JTAG)** — Load `board.sof` with Quartus Programmer.
-> 2. **USB-to-RS-232 adapter** — Connect to the board’s DB9 port to send images and receive predictions, scores and feature maps. Use the adapter’s serial port in `verify_board.py` and the GUI. A TTL-only USB adapter is incompatible with the DB9 port.
-
-Use the selected UART ZIP to test the DE2-115 without compiling RTL or cloning the repository. **Physical validation is pending.** The package contains the programming file, desktop app, reference images and automated board test.
-
-1. Extract the entire ZIP. Keep `de2` and `sw` together. Open `START-HERE.txt` and follow only the instructions for your operating system.
-2. Run the host setup from the extracted folder. In **Software testing**, sample 0 should predict **7**. Close the app before running the serial test.
-3. Use Quartus Programmer and USB-Blaster to load `de2/output_files/board.sof`. Connect a separate USB-to-RS-232 adapter to the DB9 port. Follow the [board test](#v11-uart-board-test) from the extracted `de2` directory.
-4. Save the ten PASS lines or the first error, along with the OS and serial port. Expected digits in sample order are `7 2 1 0 4 1 4 9 5 9`. Reopen the app and select **FPGA UART** after the test.
-
-Expect **3,966** UART cycles for V11 and **4,737** for V10 and V9. For V8.1 expect **6,843** cycles in the UART response. V6 reports **10,335**. The bridge counts one extra cycle when sampling completion. Include the version and port when sharing results.
-
-
-Reprogram the FPGA after a power cycle. The ZIP contains a volatile configuration.
-
-## V11 UART Working from source
-
-[Ubuntu](#v11-uart-ubuntu) · [Windows](#v11-uart-windows) · [First prediction](#v11-uart-first-prediction) · [RTL simulation](#v11-uart-rtl-simulation) · [Quartus](#v11-uart-quartus) · [Board test](#v11-uart-board-test) · [Results](#v11-uart-results)
-
-> [!IMPORTANT]
-> **V11 meets 50 MHz across all three timing corners.** The lowest reported Fmax is 57.54 MHz. Physical validation is pending. Quartus used default drive strengths on UART_TXD and the display pins and default slew rates on HEX0.
-
-| Goal | Tools | Board needed? |
-|---|---|---|
-| Draw a digit or load a sample | Python 3, Tk, NumPy, Pillow, pyserial | No |
-| Verify the RTL and serial protocol | Verilator 5, Bash, Make, C++ compiler | No |
-| Measure fitted resources and timing | Quartus Prime Lite 23.1 with Cyclone IV E support | No |
-| Compare physical FPGA results with Python | DE2-115, USB-Blaster and RS-232 connection | Yes |
-
-**Working directory:** [`de2-115/de2`](de2-115/de2). Clone the whole branch. The project reads [shared RTL](de2-115/rtl) and [exported weights and samples](de2-115/sw/export) through relative paths. The top-level `fpga/` directory belongs to the original Cyclone V project.
-
-## V11 UART Ubuntu
-
-These commands target Ubuntu 24.04. For a fresh checkout, open a terminal and run the following.
-
-```bash
-sudo apt update
-sudo apt install -y git python3-venv python3-tk verilator build-essential
-mkdir -p ~/Documents/DSD
-cd ~/Documents/DSD
-git clone --branch main --single-branch https://github.com/Isira-Himal-Perera/lenet5-fpga-accelerator.git
-cd lenet5-fpga-accelerator/de2-115/de2
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-python model.py
-python app.py
-```
-
-Returning to an existing checkout? From the repository root run `git branch --show-current` and confirm `main`. Then run `cd de2-115/de2` and `source .venv/bin/activate`. Create the environment once if needed. Close the app before using the same terminal for the next step.
-
-## V11 UART Windows
-
-Use native Windows for the GUI, Quartus and physical serial port. Install [Git for Windows](https://git-scm.com/download/win) and [Python 3](https://www.python.org/downloads/windows/) with Tcl/Tk and the Python launcher. Python 3.12 is a suitable starting point.
-
-Open **PowerShell**. These commands use the virtual environment's Python directly, so no execution policy change is required.
-
-```powershell
-Set-Location $HOME
-git clone -c core.autocrlf=false --branch main --single-branch https://github.com/Isira-Himal-Perera/lenet5-fpga-accelerator.git
-Set-Location .\lenet5-fpga-accelerator\de2-115\de2
-py -3 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe model.py
-.\.venv\Scripts\python.exe app.py
-```
-
-For an existing checkout, skip cloning and open PowerShell in `de2-115\de2`. If `py` is unavailable, use `python -m venv .venv` with your installed Python 3.
-
-## V11 UART First prediction
-
-1. Select **Software testing** and sample **0**.
-2. Click **Load MNIST sample**, then **Run inference**.
-3. Confirm digit **7** and a class-7 score of **36,722**. The bars show signed integer scores. The highest score wins.
-4. Inspect the six 14 × 14 Pool1 maps and sixteen 5 × 5 Pool2 maps. Then draw a digit or upload an image. For dark ink on white paper, enable **Invert uploaded image** before uploading.
-
-The model check should print zero maximum score differences for all ten samples and zero activation mismatches. The GUI's CPU time measures Python execution. FPGA cycles come from RTL simulation or the board.
-
-## V11 UART RTL simulation
-
-### Ubuntu terminal
-
-From `de2-115/de2` with the Python environment active, run the following.
-
-```bash
-verilator --version
-set -o pipefail
-(bash test.sh && python3 stress.py) 2>&1 | tee simulation.log
-grep -E '^PASS|^UART core|%Error' simulation.log
-```
-
-### Windows with WSL
-
-The bundled simulation scripts use Bash and Linux build tools. If needed, run `wsl --install -d Ubuntu-24.04` in an administrator PowerShell, restart if prompted and finish Ubuntu setup. Open the Ubuntu terminal. Use a **separate Linux checkout** to keep generated C++ files and Python environments independent.
-
-```bash
-sudo apt update
-sudo apt install -y git python3-venv verilator build-essential
-cd ~
-git clone --branch main --single-branch https://github.com/Isira-Himal-Perera/lenet5-fpga-accelerator.git
-cd lenet5-fpga-accelerator/de2-115/de2
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-verilator --version
-bash test.sh && python3 stress.py
-```
-
-Run `git rev-parse HEAD` in both checkouts and compare hashes before comparing results. Local edits do not sync automatically. Return to native PowerShell for the Windows Quartus steps.
-
-### Expected V11 results
-
-| Test | Pass criteria |
-|---|---|
-| `tb_hex.sv` | Digits 0–9, invalid codes, hold and reset |
-| `tb_argmax.sv` | 1,012 signed comparisons, including ties and extremes |
-| `tb_core.sv` | Ten images, all scores and pooled values match, 3,965 cycles per image |
-| `tb_board.sv` | UART header, digit, ten logits and 1,576 feature-map bytes match, 3,966 reported cycles |
-| `stress.py` | All ten scores and both pooled maps match for 6 synthetic patterns and 44 seeded random inputs |
-
-The bridge samples the registered completion signal one clock later. See the [recorded test output](de2-115/verification.txt). The ten examples check implementation consistency and do not establish full MNIST accuracy.
-
-## V11 UART Quartus
-
-Install Cyclone IV E device support. Select **EP4CE115F29C7** in Quartus, top-level entity **board**, project [board.qpf](de2-115/de2/board.qpf). The input clock is 50 MHz (20 ns). Generate ROM files before compilation.
-
-### Ubuntu
-
-Make the Quartus tools available in the active terminal. Adjust the example installation path if necessary.
-
-```bash
-export PATH="$HOME/intelFPGA_lite/23.1std/quartus/bin:$PATH"
-quartus_sh --version
-bash verify_v11.sh
-```
-
-The V11 script runs the standard simulations and 50 additional stress inputs, regenerates ROMs and builds the project. Check the exit status and `~/Downloads/lenet5_V11_reports.zip`. A failure can also produce a ZIP. For compilation only, use `bash build.sh`.
-
-### Windows PowerShell
-
-From the Windows checkout's `de2-115\de2` folder, adjust the path to match your installation.
-
-```powershell
-$env:Path = "C:\intelFPGA_lite\23.1std\quartus\bin64;$env:Path"
-quartus_sh --version
-.\.venv\Scripts\python.exe pack.py
-if ($LASTEXITCODE -ne 0) { throw "ROM generation failed" }
-quartus_sh --flow compile board 2>&1 | Tee-Object -FilePath build.log
-if ($LASTEXITCODE -ne 0) { throw "Check build.log" }
-Get-Content output_files\board.fit.summary
-Get-Content output_files\board.sta.summary
-Select-String -Path output_files\board.sta.rpt -Pattern 'MHz\s*;'
-Select-String -Path build.log -Pattern 'Critical Warning|Error \('
-```
-
-**GUI alternative on either OS:** Run `pack.py` with the appropriate environment Python, open `de2-115/de2/board.qpf` in Quartus, then choose **Processing → Start Compilation**.
-
-Check the Fitter resource totals, setup and hold slack at every corner, recovery, removal, pulse width, unconstrained paths and I/O warnings. A generated `output_files/board.sof` alone does not establish timing closure.
-
-## V11 UART Board test
-
-Use a build verified for its actual clock. The following procedure is for hardware validation after reviewing the timing and pin reports.
-
-1. Confirm JP6 is at 3.3 V and JP7 is at 2.5 V with power off. Connect board power and the USB-Blaster programming cable. Set the programming switch to RUN. In **Tools → Programmer**, select USB-Blaster and JTAG, add the matching `.sof`, tick **Program/Configure**, then click **Start**.
-2. Connect a USB-to-RS-232 adapter to the board's DB9 UART. Use the appropriate crossover for two DTE ports. A TTL-only adapter is unsuitable for DB9 RS-232 levels. The USB-Blaster handles programming and the serial adapter carries images and results.
-3. Press and release **KEY0**. Close other serial monitors. Identify the port and substitute its name below.
-
-**Ubuntu**
-
-```bash
-python -m serial.tools.list_ports
-python verify_board.py /dev/ttyUSB0 --visual
-python app.py
-```
-
-**Windows PowerShell**
-
-```powershell
-.\.venv\Scripts\python.exe -m serial.tools.list_ports
-.\.venv\Scripts\python.exe verify_board.py COM3 --visual
-.\.venv\Scripts\python.exe app.py
-```
-
-Expect ten PASS lines from the board check. In the app choose **FPGA UART**, enter the same port and repeat the sample-0 test. The link uses 115200 baud, 8N1. Record compute cycles, round-trip time and map transfer time separately.
-
-## V11 UART Results
-
-V11 starts FC1 as soon as pooled positions become available. Two alternating sums per lane process 120 neurons across 60 lanes. Keep the V11 FC1 ROM and RTL together. Core time fell 16.28% from V10 with the same multiplier count. At 50 MHz the theoretical compute rate is 12,610 images/s. At 115200 baud, image upload and score return alone take about 93 ms. Physical measurements are pending.
-
-| V11 metric | Recorded result |
-|---|---:|
-| Worst reported Fmax | 57.54 MHz |
-| Worst setup slack at 50 MHz | +2.620 ns |
-| Worst hold slack | +0.144 ns |
-| Logic elements | 51,228 / 114,480 |
-| Memory bits | 1,329,683 / 3,981,312 |
-| 9-bit multiplier elements | 472 / 532 |
-
-[Optimization history](de2-115/PERFORMANCE.md) · [V11 summaries](de2-115/results/v11) · [UART protocol and source files](de2-115/de2/README.md)
-
-## V11 UART Troubleshooting
-
-| Symptom | Check |
-|---|---|
-| Missing weights or ROM files | Confirm the branch and working directory. Keep the sibling `sw/export` directory and rerun `pack.py`. |
-| Tkinter import fails | Install `python3-tk` on Ubuntu or enable Tcl/Tk in the Windows Python installer. |
-| Verilator rejects `--timing` | Check for Verilator 5 or later. Run the Linux scripts inside Ubuntu or WSL. |
-| Quartus cannot find the device | Install Cyclone IV E support for the same Quartus version. |
-| Linux serial permission denied | Check the port group with `ls -l /dev/ttyUSB0`. If it is `dialout`, run `sudo usermod -aG dialout "$USER"` and sign out and back in. |
-| UART timeout | Check the selected port, crossover wiring and programmed image. Release other applications using the port and press KEY0. |
-
-## Original Cyclone V project
-
-<details>
-<summary>Original repository layout and network dimensions</summary>
-
-### Repository Layout
-- `docs/` — Architecture diagrams, fixed-point specifications, and synthesis/timing reports
-- `sw/` — PyTorch/NumPy training, quantization scripts, weight `.hex`/`.mem` exporters, and golden vectors
-- `rtl/` — Synthesizable SystemVerilog RTL (`common/`, `layers/`, `top/`)
-- `sim/` — Layer-level and full-network SystemVerilog testbenches and simulation scripts
-- `fpga/` — Intel Quartus Prime project files, timing constraints (`.sdc`), and pin assignments
-
-### Network Overview (LeNet-5)
-| Layer | Operation | Input Shape | Output Shape |
-| :--- | :--- | :--- | :--- |
-| **Conv1** | 5×5 Conv (6 filters, stride 1) + Activation | 32×32×1 | 28×28×6 |
-| **Pool1** | 2×2 Subsampling / Pooling (stride 2) | 28×28×6 | 14×14×6 |
-| **Conv2** | 5×5 Conv (16 filters, stride 1) + Activation | 14×14×6 | 10×10×16 |
-| **Pool2** | 2×2 Subsampling / Pooling (stride 2) | 10×10×16 | 5×5×16 |
-| **FC1** | Fully Connected (400 → 120) + Activation | 400 | 120 |
-| **FC2** | Fully Connected (120 → 84) + Activation | 120 | 84 |
-| **FC3** | Fully Connected (84 → 10) + Argmax | 84 | 10 |
-
-</details>
+- [V11 UART and earlier versions](de2-115/V11-UART.md) use a separate serial data connection.
+- [Original Cyclone V project](CYCLONE-V.md) documents the original board target and directory layout.
