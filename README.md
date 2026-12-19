@@ -41,6 +41,92 @@ quartus_pgm -c 1 -m JTAG -o "p;output_files/board.sof@1"
 
 Tap KEY0. Run `python3 jtag_host.py` to compare ten images with Python. Sample 0 should show 7 on HEX0 and 3441 on HEX7–HEX4. Then run `python3 app.py`, choose **FPGA JTAG** and load a sample. Send one image at a time. No serial port is needed.
 
+## V12 | Upload an image and read the result
+
+After programming the board, open a terminal in the V12 `de2` folder, activate your Python environment and run `python3 app.py`.
+
+1. Select **FPGA JTAG** for the board. **Software testing** runs the reference model on your laptop and leaves the board display unchanged.
+2. For a quick check, select sample **0**, click **Load MNIST sample**, then **Run inference**. Expect digit **7**. The sample number is an index, not the digit label.
+3. To try your own image, use one clearly written digit against a plain background. For dark ink on white paper, tick **Invert uploaded image** **before** clicking **Upload**. Choose a PNG, JPG, JPEG, BMP or WebP file. If you changed the checkbox after loading, upload the file again.
+4. Check **FPGA INPUT / 32 × 32**. Look for a bright, centered digit on black. If the digit looks tiny, crop away shadows and background noise. You can also click **Clear** and draw in **INPUT / DRAW**, or use **Load HEX** for exactly 1,024 whitespace-separated hexadecimal bytes in row order.
+5. Tick **Retrieve pooled feature maps** if you want the intermediate results. Click **Run inference** to send the image. Wait for completion before sending another. **Upload** only loads the preview.
+
+| Where to look | What to expect |
+|---|---|
+| **PREDICTED DIGIT** and board **HEX0** | The winning class, 0–9. Compare both after a successful FPGA run. |
+| Score chart | Ten signed integer scores. The largest wins. These values are not percentages. |
+| **HEX7–HEX4** | Expected display **3441** for V12. The bridge reports 3,442 ticks because it samples completion one clock later. |
+| Timing panel | 3,441 × 20 ns = **68.82 µs** of core computation. JTAG elapsed time includes Quartus STP startup, transfers and any requested maps. |
+| Feature maps | Top row shows six 14 × 14 Pool1 channels. Bottom row shows sixteen 5 × 5 Pool2 channels. Brighter pixels mean larger activations. |
+
+If the display stays unchanged, confirm **FPGA JTAG** is selected and check the status line. Close competing JTAG tools, run `jtagconfig`, reload the V12 programming file and tap KEY0 before retrying sample 0.
+
+## V12 system architecture
+
+```mermaid
+flowchart TD
+  A["Python GUI · app.py"] -->|Software testing| B["CPU reference · model.py"]
+  A -->|FPGA JTAG| C["jtag_host.py + transfer.tcl"]
+  C <-->|USB-Blaster| D["JTAG mailbox · jtag_link.sv"]
+  subgraph FPGA ["Cyclone IV E · DE2-115"]
+    D <--> E["Packet bridge · lenet_io_bridge.sv"]
+    E --> F["Image RAM · 32 × 32 bytes"]
+    F --> G["Conv1 + max pool · 6 × 14 × 14"]
+    G --> H["Conv2 + max pool · 16 × 5 × 5"]
+    H --> I["FC1 · 400 to 120"]
+    I --> J["FC2 · 120 to 84"]
+    J --> K["FC3 · 84 to 10 signed scores"]
+    K --> L["Argmax · winning digit"]
+    L --> M["HEX0 · digit"]
+    L -->|done| N["Latch cycle count · HEX7 to HEX4"]
+    L -->|digit| E
+    K -->|scores| E
+    G -.->|optional maps| E
+    H -.->|optional maps| E
+  end
+  C -->|results| A
+```
+
+**Input and memory.** The app converts uploads to grayscale, crops the nonzero pixels, fits the digit within 20 × 20 and centers it on a black 32 × 32 canvas. Prepared HEX and MNIST samples bypass resizing. The host sends an `IM` header and 1,024 pixel bytes in 35 JTAG writes of up to 30 payload bytes each. The bridge writes consecutive RAM addresses 0–1023, then starts the core.
+
+**Parallel computation.** The [core controller](de2-115/v12-jtag/de2/rtl/core.sv) overlaps stages within a single image. Line buffers reuse nearby pixels for 5 × 5 convolutions. Conv2 starts as Pool1 data becomes available. FC1 reads ready Pool2 values and stalls if the next value is missing. The [dense engines](de2-115/v12-jtag/de2/rtl/dense.sv) use 60, 28 and 10 parallel lanes respectively. FC3 broadcasts one feature to ten accumulators per step. After 84 features, it adds the biases and preserves the signed scores for comparison.
+
+**Return path.** The bridge returns 47 bytes containing the header, digit, cycle count and ten scores. The optional `F` request reads back 1,576 pooled bytes. The design has one input buffer and handles one image at a time.
+
+## V12 FPGA resource utilization
+
+Quartus Prime Lite 23.1std.1 fitted the following resources on the EP4CE115F29C7.
+
+| Resource | Used / available | Usage | Main role |
+|---|---:|---:|---|
+| Logic elements | 57,950 / 114,480 | 51% | Arithmetic, selection, control and storage |
+| Combinational functions | 43,708 / 114,480 | 38% | Adders, comparisons and address generation |
+| Dedicated logic registers | 45,405 / 114,480 | 40% | Pipeline stages, counters and partial sums |
+| Memory bits | 1,329,887 / 3,981,312 | 33% | Image buffer, weights and lookup tables |
+| M9K blocks | 187 / 432 | 43% | Physical on-chip memory blocks |
+| 9-bit multiplier elements | 454 / 532 | 85% | Convolution, dense products and scaling |
+| User pins | 37 / 529 | 7% | Clock, reset and 35 segment signals |
+| PLLs | 0 / 4 | 0% | The design uses the board’s 50 MHz clock directly |
+
+Registers and combinational functions can share logic elements, so their percentages do not add to the logic total. Memory blocks can be partially filled because of word width and depth requirements.
+
+### Where the resources go
+
+Selected rows from the Quartus **Fitter Resource Utilization by Entity** report. Each row includes its children. Smaller control and display blocks are omitted.
+
+| Hardware block | Logic cells | Registers | M9Ks | 9-bit multiplier elements |
+|---|---:|---:|---:|---:|
+| Conv1 and Pool1 | 21,804 | 17,368 | 1 | 48 |
+| Conv2 and Pool2 | 15,470 | 12,825 | 100 | 132 |
+| FC1 | 11,626 | 8,176 | 54 | 180 |
+| FC2 | 4,194 | 3,139 | 18 | 84 |
+| FC3 | 998 | 986 | 3 | 10 |
+| Argmax | 345 | 239 | 6 | 0 |
+| JTAG link | 2,374 | 2,048 | 0 | 0 |
+| Packet bridge | 574 | 430 | 0 | 0 |
+
+Conv1 uses the most logic cells. Conv2 uses 100 of the 187 occupied M9K blocks. FC1 uses the most multiplier elements, with 180 of 454. Only 78 multiplier elements remain, so expanding parallel arithmetic is likely to hit the multiplier limit before the logic limit.
+
 ### V12 verification
 
 [Quartus fitter](de2-115/results/v12-jtag/board.fit.summary) · [Timing](de2-115/results/v12-jtag/board.sta.summary) · [Simulation](de2-115/results/v12-jtag/verification.txt)
