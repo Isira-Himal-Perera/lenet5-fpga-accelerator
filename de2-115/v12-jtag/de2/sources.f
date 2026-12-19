@@ -1,0 +1,10 @@
+../rtl/common/line_buffer_5x5.sv
+../rtl/common/pool_2x2.sv
+../rtl/layers/conv1.sv
+../rtl/layers/conv2.sv
+rtl/conv_stage.sv
+rtl/dense.sv
+rtl/core.sv
+rtl/lenet_io_bridge.sv
+rtl/jtag_link.sv
+rtl/board.sv

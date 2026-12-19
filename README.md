@@ -2,9 +2,54 @@
 
 Classify a handwritten digit, inspect all ten class scores and view the feature maps after both pooling layers. Start with the Python app on a laptop. The same images can then be checked against the SystemVerilog accelerator.
 
-**Branch** `main` · **Revision** V11 · **FPGA** Cyclone IV E EP4CE115F29C7N
+**Branch** `main` · **Revisions** V12 JTAG and V11 UART · **FPGA** Cyclone IV E EP4CE115F29C7N
 
 ## Which version should I run?
+
+| Goal | Choose | Core time at 50 MHz |
+|---|---|---:|
+| Use USB-Blaster for both programming and image transfer | [V12 JTAG](de2-115/v12-jtag/README.md) · precompiled ZIP or source | 3,441 clocks · 68.82 µs |
+| Use a precompiled design with a separate RS-232 connection | [V11 UART](#board-quick-start) | 3,965 clocks · 79.30 µs |
+| Try the app without a board | Software testing mode in either version | Depends on CPU |
+
+V12 reduces core latency by 13.2%. This excludes cable transfer and Quartus startup. **Physical JTAG validation is pending.** Use the matching app and programming file for each version.
+
+## V12 quick start with the precompiled design
+
+[Download the V12 JTAG board ZIP](https://raw.githubusercontent.com/Isira-Himal-Perera/lenet5-fpga-accelerator/main/de2-115/deployment/v12-jtag/LeNet5-V12-JTAG-Board-Test.zip) · [SHA-256](de2-115/deployment/v12-jtag/SHA256SUMS) · [Ubuntu instructions](de2-115/deployment/v12-jtag/README.md)
+
+Extract the entire ZIP and open **START-HERE.txt**. Keep `de2` and `sw` together. The ZIP includes the programming file, app, test images and comparison script. Quartus STP and USB-Blaster drivers are required. Skip the source build below when using the ZIP.
+
+## V12 single-cable setup on Ubuntu from source
+
+From the repository root, with Python 3, Tk, venv, Verilator 5, make, g++ and Quartus Prime Lite with Cyclone IV support installed, run the following. Adjust the Quartus path as needed.
+
+```bash
+cd de2-115/v12-jtag/de2
+export PATH="$HOME/intelFPGA_lite/23.1std/quartus/bin:$PATH"
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install -r requirements.txt
+bash verify_v12.sh
+```
+
+Review the reports before programming. Connect the powered DE2-115 in RUN mode via USB-Blaster. Run `jtagconfig`. Only if cable 1 shows the EP4CE115 at position 1, run
+
+```bash
+quartus_pgm -c 1 -m JTAG -o "p;output_files/board.sof@1"
+```
+
+Tap KEY0. Run `python3 jtag_host.py` to compare ten images with Python. Sample 0 should show 7 on HEX0 and 3441 on HEX7–HEX4. Then run `python3 app.py`, choose **FPGA JTAG** and load a sample. Send one image at a time. No serial port is needed.
+
+### V12 verification
+
+[Quartus fitter](de2-115/results/v12-jtag/board.fit.summary) · [Timing](de2-115/results/v12-jtag/board.sta.summary) · [Simulation](de2-115/results/v12-jtag/verification.txt)
+
+Quartus Lite 23.1std.1 compiled with 0 errors and 65 warnings. The design uses 51% of logic elements, 33% of memory bits and 85% of nine-bit multiplier elements. Worst core setup and hold slack were +2.331 ns and +0.121 ns. All 30 reported checks had positive slack. Reserved JTAG ports TDI, TMS and TDO lack external delay constraints. The fitter flagged missing drive strength and slew rate settings on display pins.
+
+## V11 and earlier UART versions
+
+The setup, Windows instructions and board tests below apply to the UART project.
 
 **Start with [V11 for the DE2-115](https://raw.githubusercontent.com/Isira-Himal-Perera/lenet5-fpga-accelerator/main/de2-115/deployment/v11/LeNet5-V11-Board-Test.zip)** · [SHA-256](de2-115/deployment/v11/SHA256SUMS)
 

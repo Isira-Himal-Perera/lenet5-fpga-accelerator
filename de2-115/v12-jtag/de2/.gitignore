@@ -1,0 +1,11 @@
+obj_dir/
+vectors/
+*.qws
+*.qdf
+db/
+incremental_db/
+output_files/
+__pycache__/
+.venv/
+*.log
+*.sof

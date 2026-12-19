@@ -1,0 +1,16 @@
+PASS 109 lossless packet round trips
+PASS HEX0 digits 0-9, invalid codes, reset and hold
+PASS 1012 signed argmax cases including ties and extreme values
+PASS image 0 digit 7 cycles 3441
+PASS image 1 digit 2 cycles 3441
+PASS image 2 digit 1 cycles 3441
+PASS image 3 digit 0 cycles 3441
+PASS image 4 digit 4 cycles 3441
+PASS image 5 digit 1 cycles 3441
+PASS image 6 digit 4 cycles 3441
+PASS image 7 digit 9 cycles 3441
+PASS image 8 digit 5 cycles 3441
+PASS image 9 digit 9 cycles 3441
+Bridge core cycles 3442
+PASS JTAG mailbox, prediction, displays, all logits and 1576 map bytes
+PASS 50 stress inputs (6 patterns, 44 random), all logits and pooled bytes
