@@ -1,3 +1,198 @@
+# LeNet-5 FPGA Accelerator — V13
+
+A RISC-V controlled System-on-Chip for handwritten digit
+recognition using a hardware-accelerated LeNet-5 neural network.
+
+## Target Hardware
+
+| Parameter | Specification |
+|---|---|
+| Development board | Terasic DE2-115 |
+| FPGA | Cyclone IV E |
+| Device | EP4CE115F29C7 |
+| Processor | PicoRV32 RISC-V |
+| Clock | 50 MHz |
+| Toolchain | Quartus Prime Lite 23.1 |
+| Communication | JTAG |
+| Input | 32 × 32 grayscale image |
+| Output | Predicted digit and ten class scores |
+
+## Documentation
+
+- [Complete Study Guide v3.0](docs/LeNet-Study-Guide-v3.0.pdf)
+- [V13 Source Code](de2-115/v13-riscv/)
+- [V13 Quartus Reports](de2-115/reports/v13-riscv/)
+- [V12 Implementation](de2-115/v12-jtag/)
+
+## System Architecture
+
+```mermaid
+flowchart TD
+    PC[Host Application] <--> J[JTAG Mailbox]
+    J <--> B[Communication Bridge]
+    CPU[PicoRV32 RISC-V] <--> C[Control Registers]
+    ROM[Firmware ROM] --> CPU
+    RAM[Register File] <--> CPU
+    C <--> B
+    B --> I[Image Memory]
+    I --> CNN[LeNet-5 Accelerator]
+    CNN --> B
+    CNN --> D[Seven Segment Displays]
+```
+
+## Platform Designer Components
+
+| Component | Responsibility |
+|---|---|
+| timing | Clock and reset management |
+| serial | JTAG communication |
+| bridge | Image buffering and packet handling |
+| cnn | Neural network computation |
+| display | Prediction and execution time |
+| supervisor | RISC-V firmware-based control |
+
+## Neural Network Architecture
+
+```mermaid
+flowchart TD
+    A[32x32 Input] --> B[Convolution 1]
+    B --> C[Max Pooling 1]
+    C --> D[Convolution 2]
+    D --> E[Max Pooling 2]
+    E --> F[Fully Connected 120]
+    F --> G[Fully Connected 84]
+    G --> H[Fully Connected 10]
+    H --> I[Argmax]
+    I --> J[Predicted Digit]
+```
+
+## RISC-V Processor
+
+The PicoRV32 processor executes embedded firmware to
+coordinate accelerator execution.
+
+- Monitor image availability
+- Check accelerator readiness
+- Authorize inference
+- Monitor completion
+- Acknowledge completed transactions
+
+### Memory Map
+
+| Address | Function |
+|---|---|
+| 0x000–0x023 | Firmware instruction ROM |
+| 0x100 | Accelerator control and status |
+
+### Processor Resource Utilization
+
+| Resource | Processor | Complete Supervisor |
+|---|---:|---:|
+| Logic cells | 1,064 | 1,099 |
+| Registers | 429 | 430 |
+| Memory bits | 1,024 | 1,024 |
+| M9K blocks | 1 | 1 |
+| Dedicated multipliers | 0 | 0 |
+
+## Performance and Resource Comparison
+
+| Resource | V12 Platform | V13 RISC-V |
+|---|---:|---:|
+| Logic elements | 58,038 | 59,285 |
+| Logic utilization | 51% | 52% |
+| Registers | 45,405 | 45,835 |
+| Memory bits | 1,329,887 | 1,330,911 |
+| M9K blocks | 187 | 188 |
+| Embedded multiplier elements | 454 | 454 |
+| Maximum reported frequency | 55.36 MHz | 56.09 MHz |
+| Setup slack | 1.935 ns | 2.170 ns |
+| Hold slack | 0.094 ns | 0.134 ns |
+
+## Inference Performance
+
+| Metric | Result |
+|---|---:|
+| Operating frequency | 50 MHz |
+| Core clock cycles | 3,441 |
+| Core inference latency | 68.82 microseconds |
+| Simulated processor launch overhead | 15–19 clocks |
+
+Core latency excludes host communication and image preprocessing.
+
+## Ubuntu Build Instructions
+
+```bash
+cd de2-115/v13-riscv/de2
+
+export PATH="$HOME/intelFPGA_lite/23.1std/quartus/bin:$HOME/intelFPGA_lite/23.1std/quartus/sopc_builder/bin:$PATH"
+
+bash test.sh
+bash build.sh
+quartus board.qpf
+```
+
+## Windows PowerShell Build Instructions
+
+```powershell
+Set-Location de2-115/v13-riscv/de2
+
+$q = "C:\intelFPGA_lite\23.1std\quartus"
+
+$env:Path = "$q\bin64;$q\bin;$q\sopc_builder\bin;$env:Path"
+
+qsys-script '--search-path=./ip/**/*,$' --script=generate.tcl
+quartus_sh --flow compile board
+quartus board.qpf
+```
+
+Adjust installation paths where necessary.
+Windows commands have not been independently tested.
+
+## Hardware Visualization
+
+Open Platform Designer:
+
+```bash
+qsys-edit lenet_v12.qsys
+```
+
+The original system filename is retained for compatibility.
+
+| Visualization | Quartus Menu |
+|---|---|
+| Architecture | Tools → Netlist Viewers → RTL Viewer |
+| State machines | Tools → Netlist Viewers → State Machine Viewer |
+| Physical logic | Tools → Netlist Viewers → Technology Map Viewer |
+| FPGA placement | Tools → Chip Planner |
+| Pin assignments | Assignments → Pin Planner |
+| Resource utilization | Processing → Compilation Report |
+
+## Verification Status
+
+- [x] SystemVerilog implementation
+- [x] Platform Designer integration
+- [x] RISC-V processor integration
+- [x] Two consecutive simulation requests
+- [x] Quartus synthesis and fitting
+- [x] Timing requirements met on constrained paths
+- [ ] Physical FPGA validation
+- [ ] End-to-end hardware benchmarking
+- [ ] Review remaining synthesis warnings and JTAG constraints
+
+Full V13 compilation completed with zero errors and
+136 warnings.
+
+## Third-Party Components
+
+[PicoRV32](https://github.com/YosysHQ/picorv32)
+by Claire Xenia Wolf. Original license retained in source.
+
+---
+
+## Previous Implementation and Host Application
+
+<!-- V13-END -->
+
 # LeNet-5 V12 on the Terasic DE2-115
 
 Draw or upload one handwritten digit. The Cyclone IV E FPGA classifies it, shows the digit on **HEX0** and the core clock count on **HEX7–HEX4**, then returns ten class scores and optional feature maps to the Python app.
