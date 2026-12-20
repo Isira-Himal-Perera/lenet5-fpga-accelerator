@@ -1,4 +1,24 @@
-# LeNet-5 FPGA Accelerator — V13
+# LeNet-5 FPGA Accelerator
+
+## V15 · PicoRV32 batch processing on DE2-115
+
+[Source and setup](de2-115/v15-batch/) · [Fitter summary](de2-115/v15-batch/reports/platform.fit.summary) · [Timing review](de2-115/v15-batch/reports/REVIEW.md) · [Memory test and evaluation](de2-115/v15-batch/VALIDATION.md)
+
+The processor schedules reads, launches and result writes. One LeNet engine classifies the current image while the transfer hardware fills the other buffer. Up to 100,000 slots are addressable. The full schedule was tested with mock peripherals. Integrated simulation checked 100 records using ten distinct examples.
+
+The Platform Designer build fitted with 80,652 logic elements and 454 embedded 9-bit multiplier equivalents. Internal 50 MHz timing passed. External memory timing and physical operation remain unverified.
+
+From the repository root on Ubuntu with the dependencies in the setup guide installed:
+
+```bash
+cd de2-115/v15-batch/de2
+bash test.sh
+bash check.sh
+bash platform.sh
+```
+
+## V13 · Previous implementation
+
 
 A RISC-V controlled System-on-Chip for handwritten digit
 recognition using a hardware-accelerated LeNet-5 neural network.

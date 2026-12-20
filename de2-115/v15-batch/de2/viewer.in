@@ -1,0 +1,19 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>V15 · LeNet</title>
+<style>
+body{background:#0c1929;color:#ecf4fc;font:16px system-ui;max-width:1080px;margin:5% auto;padding:0 18px}
+small,h2{color:#70e0c8}h1{font-size:38px}main{display:flex;gap:20px;flex-wrap:wrap}section{background:#152940;border-radius:16px;padding:20px;flex:1;overflow:auto;min-width:270px}td,th{padding:6px;text-align:center}select{background:white;padding:8px;border-radius:6px}meter{width:50%}canvas{image-rendering:pixelated;margin:5px;width:80px}p{line-height:1.7}
+</style>
+<small id="mode"></small><h1>LeNet batch review</h1><p id="summary"></p>
+<main><section><h2>Classification matrix</h2>Rows are labels. Columns are predictions.<table id="grid"></table><p>Only labeled images contribute. The spreadsheet export contains every slot.</p></section>
+<section><h2>Inspect a prediction</h2><select id="choice"></select><p id="info"></p><div id="bars"></div><small>Raw scores scaled to the displayed range. The gap is not a probability.</small></section></main><div id="features"></div>
+<script>
+const [name15,msg,m,rows,maps]=@DATA@;
+mode.textContent='V15   /   '+name15.toUpperCase();summary.textContent=msg;
+grid.innerHTML='<tr><th></th>'+m.map((r,i)=>'<th>'+i+'</th>').join('')+'</tr>'+m.map((r,i)=>'<tr><th>'+i+'</th>'+r.map((x,j)=>'<td style="background:rgba('+(i==j?'34,170,146':'223,92,64')+','+x/Math.max(1,...r)+')">'+x+'</td>').join('')+'</tr>').join('');
+rows.forEach(([s,y,d],i)=>choice.add(new Option('Slot '+s+' · '+(y??'?')+' → '+d,i)));
+choice.onchange=()=>{const [s,y,d,c,v]=rows[choice.selectedIndex],a=[...v].sort((a,b)=>b-a);
+info.textContent='Prediction '+d+' · '+c+' clocks · gap '+(a[0]-a[1]);
+bars.innerHTML=v.map((x,i)=>'<p>'+i+' <meter min="'+a[9]+'" max="'+(a[0]+1)+'" value="'+x+'"></meter> '+x+'</p>').join('')};choice.onchange();
+if(rows.length===1000)info.after('Selector shows first 1,000 records.');
+if(maps.length){let k=0;for(let [w,n] of [[14,6],[5,16]]){let h=document.createElement('h2');h.textContent='Pooled channels · '+w+' × '+w;features.append(h);for(let i=0;i<n;i++){let b=document.createElement('canvas');b.width=b.height=w;let ctx=b.getContext('2d');for(let j=0;j<w*w;j++){let z=maps[k++];ctx.fillStyle='rgb('+[z,z,z]+')';ctx.fillRect(j%w,Math.floor(j/w),1,1)} features.append(b)}}}
+</script>
