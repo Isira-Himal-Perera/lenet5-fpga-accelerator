@@ -6,6 +6,7 @@ Draw or upload one handwritten digit. The Cyclone IV E FPGA classifies it, shows
 
 | What you want to do | Start here |
 |---|---|
+| Trace one inference clock by clock | [FSM walkthrough](de2-115/reports/v12-platform/FSM-Guide.md) · [Offline HTML lab](de2-115/reports/v12-platform/V12-FSM-Lab.html) |
 | Explore RAM, DSPs, RTL and timing | [Quartus guide for Ubuntu and Windows](de2-115/reports/v12-platform/Quartus-Visualizations.md) · [Full Platform Designer reports](de2-115/reports/v12-platform/V12-Platform-Reports.zip) |
 | Run the demo without Git or a compiler | [Precompiled V12 ZIP](#v12-quick-start-with-the-precompiled-design) |
 | Use a fresh or existing Git checkout | [Get V12 with Git](#get-v12-with-git) |
