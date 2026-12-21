@@ -1,0 +1,14 @@
+Analysis & Synthesis Status : Successful - Mon Dec 21 22:06:36 2026
+Quartus Prime Version : 25.1std.0 Build 1129 10/21/2025 SC Lite Edition
+Revision Name : board
+Top-level Entity Name : board
+Family : Cyclone IV E
+Total logic elements : 108,314
+    Total combinational functions : 59,863
+    Dedicated logic registers : 72,962
+Total registers : 72962
+Total pins : 94
+Total virtual pins : 0
+Total memory bits : 500,469
+Embedded Multiplier 9-bit elements : 526
+Total PLLs : 0

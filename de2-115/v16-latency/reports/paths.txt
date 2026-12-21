@@ -1,0 +1,24 @@
+CORNER Slow 1200mV 85C Model
+CORE setup 2.372 batch:engine|core:cnn|altsyncram:map_rom_rtl_0|altsyncram_3e61:auto_generated|ram_block1a0~porta_address_reg0 -> batch:engine|core:cnn|map_byte_q[4]
+CORE hold 0.332 batch:engine|core:cnn|conv_stage:first|conv1:single_channel.filter_group[2].engine|p[24][10] -> batch:engine|core:cnn|argmax10:ranking|altshift_taps:pairs_rtl_0|shift_taps_u7m:auto_generated|altsyncram_7o31:altsyncram4|ram_block5a50~porta_datain_reg0
+CORNER Slow 1200mV 0C Model
+CORE setup 3.958 batch:engine|core:cnn|altsyncram:map_rom_rtl_0|altsyncram_3e61:auto_generated|ram_block1a0~porta_address_reg0 -> batch:engine|core:cnn|map_byte_q[4]
+CORE hold 0.337 batch:engine|core:cnn|conv_stage:first|conv1:single_channel.filter_group[2].engine|p[24][11] -> batch:engine|core:cnn|argmax10:ranking|altshift_taps:pairs_rtl_0|shift_taps_u7m:auto_generated|altsyncram_7o31:altsyncram4|ram_block5a50~porta_datain_reg0
+CORNER Fast 1200mV 0C Model
+CORE setup 7.656 batch:engine|dram:memory|dq_fall[8] -> batch:engine|dram:memory|rd[8]
+CORE hold 0.129 batch:engine|core:cnn|conv_stage:first|conv1:single_channel.filter_group[2].engine|p[24][10] -> batch:engine|core:cnn|argmax10:ranking|altshift_taps:pairs_rtl_0|shift_taps_u7m:auto_generated|altsyncram_7o31:altsyncram4|ram_block5a50~porta_datain_reg0
+PIN SLACK Slow 1200mV 85C Model
+PIN dram50 -> clk50 setup 5.835 DRAM_DQ[13] -> batch:engine|dram:memory|dq_fall[13]
+PIN clk50 -> dram50 setup 3.963 batch:engine|dram:memory|drive -> DRAM_DQ[0]
+PIN dram50 -> clk50 hold 5.315 DRAM_DQ[25] -> batch:engine|dram:memory|dq_fall[25]
+PIN clk50 -> dram50 hold 8.475 batch:engine|dram:memory|a[2] -> DRAM_ADDR[2]
+PIN SLACK Slow 1200mV 0C Model
+PIN dram50 -> clk50 setup 6.492 DRAM_DQ[13] -> batch:engine|dram:memory|dq_fall[13]
+PIN clk50 -> dram50 setup 4.384 batch:engine|dram:memory|drive -> DRAM_DQ[0]
+PIN dram50 -> clk50 hold 4.743 DRAM_DQ[25] -> batch:engine|dram:memory|dq_fall[25]
+PIN clk50 -> dram50 hold 8.332 batch:engine|dram:memory|a[2] -> DRAM_ADDR[2]
+PIN SLACK Fast 1200mV 0C Model
+PIN dram50 -> clk50 setup 8.492 DRAM_DQ[13] -> batch:engine|dram:memory|dq_fall[13]
+PIN clk50 -> dram50 setup 5.842 batch:engine|dram:memory|drive -> DRAM_DQ[0]
+PIN dram50 -> clk50 hold 2.700 DRAM_DQ[25] -> batch:engine|dram:memory|dq_fall[25]
+PIN clk50 -> dram50 hold 8.037 batch:engine|dram:memory|a[2] -> DRAM_ADDR[2]

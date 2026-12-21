@@ -1,5 +1,15 @@
 # LeNet-5 FPGA Accelerator
 
+## V16 · Low-latency inference on DE2-115
+
+[Architecture and build](de2-115/v16-latency/) · [V15 comparison and timing scope](de2-115/v16-latency/reports/REVIEW.md)
+
+The V16 core uses 2,470 cycles per image at 50 MHz. In the matched Questa
+test, a warm single-image request took 94.03 µs on average from the first
+header byte through the last result byte, compared with 189.91 µs for V15.
+These simulations exclude the USB-Blaster cable and host software. The
+SDRAM constraints use provisional external delay bounds.
+
 ## V15 · PicoRV32 batch processing on DE2-115
 
 [Source and setup](de2-115/v15-batch/) · [Fitter summary](de2-115/v15-batch/reports/platform.fit.summary) · [Timing review](de2-115/v15-batch/reports/REVIEW.md) · [Memory test and evaluation](de2-115/v15-batch/VALIDATION.md)

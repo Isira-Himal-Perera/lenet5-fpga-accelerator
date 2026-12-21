@@ -1,0 +1,16 @@
+obj_dir/
+__pycache__/
+db/
+incremental_db/
+*_output/
+output_files/
+*.log
+*.qws
+board-results.*
+*.sopcinfo
+*.qsys
+*.qdf
+*.bak
+
+capture
+sim-*.html

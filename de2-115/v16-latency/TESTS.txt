@@ -1,0 +1,18 @@
+Errors: 0, Warnings: 0
+# PASS integrated 100 frames
+# Errors: 0, Warnings: 14
+# PASS clean sweep and injected error in bank 3
+# Errors: 0, Warnings: 0
+# PASS firmware schedule for 100000 slots (mock peripherals)
+# Errors: 0, Warnings: 0
+sim-inspect 1 frames · 20,242.9 core images/s · 19,896.5 images/s through last prediction · 1/1 correct (100.00%)
+sim-cross 33 frames · 20,242.9 core images/s · 18,907.5 images/s through last prediction · 33/33 correct (100.00%)
+sim-high 33 frames · 20,242.9 core images/s · 18,910.3 images/s through last prediction · 33/33 correct (100.00%)
+sim-replay 33 frames · 20,242.9 core images/s · 18,461.5 images/s through last prediction · 33/33 correct (100.00%)
+PASS 100 records, 1000 scores, 1576 feature bytes
+PASS Conv1, Pool1, Conv2, Pool2, FC1, FC2 and V15 scores on 100 records
+PASS mock transport
+PASS packed weights and unchanged V15 exports
+MNIST reference 9903 / 10000
+V16 PASS 116 score vectors, MNIST 99/100, mean byte-interface cycles 4701.51
+V15 PASS 116 score vectors, MNIST 99/100, mean byte-interface cycles 9495.32
