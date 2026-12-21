@@ -1,0 +1,11 @@
+sim-inspect 1 frames · 14,526.4 core images/s · 9,321.4 images/s through last prediction · 1/1 correct (100.00%)
+sim-cross 33 frames · 14,526.4 core images/s · 13,763.0 images/s through last prediction · 33/33 correct (100.00%)
+sim-high 33 frames · 14,526.4 core images/s · 13,761.6 images/s through last prediction · 33/33 correct (100.00%)
+sim-replay 33 frames · 14,526.4 core images/s · 13,763.1 images/s through last prediction · 33/33 correct (100.00%)
+PASS 100 records, 1000 scores, 1576 feature bytes
+PASS mock transport
+PASS host descriptors, invalid ranges, replay and synthetic timing bounds
+PASS packed coefficients and channel scales
+PASS firmware schedule for 100000 slots (mock peripherals)
+PASS clean sweep and injected error in bank 3
+PASS 10000 distinct images, 10000 records

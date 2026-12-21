@@ -1,0 +1,17 @@
+obj_dir/
+__pycache__/
+db/
+incremental_db/
+*_output/
+output_files/
+*.log
+*.qws
+board-results.*
+board-delays.tcl
+*.npz
+sim-*.html
+sim-*.csv
+capture
+lenet_v16/
+lenet_v16.qsys
+*.sopcinfo

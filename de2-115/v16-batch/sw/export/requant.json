@@ -1,0 +1,9 @@
+{
+  "source": "reconstructed from committed golden tensors and ten score vectors",
+  "q32": {
+    "conv1": 5296765,
+    "conv2": 3483116,
+    "fc1": 5084164,
+    "fc2": 7162803
+  }
+}
