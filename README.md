@@ -1,5 +1,11 @@
 # LeNet-5 FPGA Accelerator
 
+## V17.3 · Continuous stream simulation
+
+[Ubuntu and Windows instructions](de2-115/v17.3/) · [Separate memory diagnostic](de2-115/v17/)
+
+PicoRV32 schedules frames from a four-slot circular queue. Uploads can overlap inference and results return individually. The simulation checked 40 predictions and 400 scores using ten repeated examples. V16 remains the fitted accelerator. External memory timing and board tests remain open.
+
 ## V16 · Latest fitted accelerator for DE2-115
 
 [Build and run](de2-115/v16/) · [Simulation evidence](de2-115/v16/TESTS.txt) · [Board validation](de2-115/v16/VALIDATION.md)
