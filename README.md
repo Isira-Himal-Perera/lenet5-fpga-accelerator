@@ -1,5 +1,11 @@
 # LeNet-5 FPGA Accelerator
 
+## V17.4 · Streaming hardware integration candidate
+
+[Simulation, Quartus and board instructions for Ubuntu and Windows](de2-115/v17.4/)
+
+PicoRV32 schedules a four-slot queue with next-frame prefetch. Two Linux simulations passed, each checking 40 predictions and 400 scores. Platform Designer generation, fitting and hardware verification remain pending.
+
 ## V17.3 · Continuous stream simulation
 
 [Ubuntu and Windows instructions](de2-115/v17.3/) · [Separate memory diagnostic](de2-115/v17/)
