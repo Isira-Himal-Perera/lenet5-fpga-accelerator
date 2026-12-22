@@ -1,6 +1,6 @@
 # V16 | PicoRV32 batch experiment for DE2-115
 
-Keep V13 and V14 intact. This is simulation-tested source, pending Quartus fitting and board checks. Use the de2 directory for all commands.
+Quartus Prime Lite 23.1std.1 fitted the Platform Designer build on 22 December 2026. Use the de2 directory for all commands. See the [revision comparison](../../README.md) for V15 and V16 measurements.
 
 ## Ubuntu
 Install Verilator 5, a C++ compiler, make, Python 3, NumPy, Pillow and Tcl. Run bash test.sh. Open sim_output/sim-inspect.html for the ten output scores and pooled channels or sim_output/sim-high.html for a 33-frame batch. These web pages are local. TESTS.txt records the supplied run. The reference uses ten repeated examples. Accuracy here cannot be extrapolated to new data.
@@ -45,8 +45,8 @@ The simulation runs real processor and accelerator logic with an ideal memory mo
 
 Run python3 batch.py --line ~/digits.png after board validation to classify one line of separated digits. Use a plain background, blank columns between glyphs and no touching strokes. The host crops and centers the glyphs before sending individual frames. This is a simple segmentation heuristic.
 
-Each read now requests four sequential 32-bit words with automatic precharge. The mode word 0x222 selects four-word sequential reads, column latency two and single writes. Verify that the exact fitted devices support these settings before board use. The diagnostic compares the first word of each read at every address. The integrated simulation checks full bursts. The first convolution requests the next address only on a consumed pixel so its registered image memory can use dedicated blocks. Confirm inference in the fitter report.
+Each read now requests four sequential 32-bit words with automatic precharge. The mode word 0x222 selects four-word sequential reads, column latency two and single writes. Verify that the exact fitted devices support these settings before board use. The diagnostic compares the first word of each read at every address. The integrated simulation checks full bursts. The first convolution requests the next address only on a consumed pixel so its registered image memory can use dedicated blocks. The fitter mapped image_rtl_0 to two M9K blocks as a single-clock, simple dual-port memory with 2,048 eight-bit locations.
 
 The last eight result bytes contain four little-endian 16-bit timestamps. They count clocks since launch through C1, C2, F1 and F2 controller exits. The intervals are not independent engine latencies because work overlaps. The dashboard reports the top-two score gap without assigning probabilities.
 
-This version retains polling, batch upload before execution and one accelerator. There is no continuous stream, automatic recovery, interrupt firmware or live board telemetry. Preserve V15 timing reports separately. Board delays must be supplied as described in VALIDATION.md. Run Quartus and compare actual utilization before claiming any savings.
+This version retains polling, batch upload before execution and one accelerator. There is no continuous stream, automatic recovery, interrupt firmware or live board telemetry. Preserve V15 timing reports separately. Board delays must be supplied as described in VALIDATION.md. The fitted design uses 60,194 logic elements and 190 of 432 M9K blocks. External memory delays remain unspecified.

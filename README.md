@@ -1,10 +1,39 @@
 # LeNet-5 FPGA Accelerator
 
-## V16 · Memory and profiling prototype
+## V16 · Latest fitted accelerator for DE2-115
 
 [Build and run](de2-115/v16/) · [Simulation evidence](de2-115/v16/TESTS.txt) · [Board validation](de2-115/v16/VALIDATION.md)
 
-Four-word synchronous dynamic random-access memory reads feed a registered double buffer. The controller records four transition timestamps. The host can split a single line of separated digits. The Quartus fit, physical memory timing and hardware throughput are pending.
+PicoRV32 schedules one LeNet engine. While it classifies one digit, hardware reads the next frame from external synchronous dynamic random-access memory (SDRAM) in four-word bursts. Two alternating 1,024-byte buffers share two M9K on-chip memory blocks. The host can split a line of separated digits into frames. Four timestamps per result help identify where time is spent.
+
+Quartus Prime Lite 23.1std.1 fitted the Platform Designer build for Cyclone IV E EP4CE115F29C7 on 22 December 2026 with 0 errors and 149 warnings.
+
+| Fitted resource or internal timing | V15 | V16 |
+|---|---:|---:|
+| Logic elements | 80,652 | 60,194 |
+| Registers | 62,698 | 46,595 |
+| Memory bits | 1,323,743 | 1,340,127 |
+| M9K blocks | 188 | 190 |
+| 9-bit multiplier equivalents | 454 | 454 |
+| Worst setup slack at 50 MHz | +2.755 ns | +1.737 ns |
+| Worst hold slack at 50 MHz | +0.101 ns | +0.126 ns |
+
+V16 uses 25.4% fewer logic elements. The internal clock meets the reported constraints. **External SDRAM timing remains open.** Quartus reported 34 unconstrained input ports and 51 unconstrained output ports across the design. Board operation and throughput remain unverified.
+
+Simulation checked 100 records from ten repeated examples, 1,000 scores and 1,576 feature bytes. The 33-frame high-slot run reached 13,638.2 images per second through the last prediction, excluding upload, final result write and readback. The 100,000-slot test used mock peripherals.
+
+From the repository root after installing the [dependencies](de2-115/v16/) and setting the Quartus path
+
+```bash
+cd de2-115/v16/de2
+bash test.sh
+bash platform.sh
+cat platform_output/platform.{fit,sta}.summary
+```
+
+## V17 · Memory diagnostic in development
+
+[Run the four-word burst test](de2-115/v17/). V16 remains the accelerator build. Earlier revisions follow below.
 
 ## V15.1 · Maintenance
 The V15 folder keeps the prior arithmetic, isolates new test output in sim_output, sizes memory commands explicitly and optionally loads local board timing bounds. The archived reports describe the original V15 fit.
