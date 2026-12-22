@@ -42,4 +42,4 @@ Thumbs.db
 **/dulist
 **/.viscom_elab_file
 **/.env_list_file
-**/_info
+**/_info*.sopcinfo
