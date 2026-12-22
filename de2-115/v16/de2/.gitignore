@@ -1,0 +1,12 @@
+obj_dir/
+__pycache__/
+db/
+incremental_db/
+*_output/
+output_files/
+*.log
+*.qws
+board-results.*
+
+sim_output/
+local-delays.tcl

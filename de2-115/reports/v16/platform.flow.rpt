@@ -1,0 +1,122 @@
+Flow report for platform
+Tue Dec 22 18:56:20 2026
+Quartus Prime Version 23.1std.1 Build 993 05/14/2024 SC Lite Edition
+
+
+---------------------
+; Table of Contents ;
+---------------------
+  1. Legal Notice
+  2. Flow Summary
+  3. Flow Settings
+  4. Flow Non-Default Global Settings
+  5. Flow Elapsed Time
+  6. Flow OS Summary
+  7. Flow Log
+  8. Flow Messages
+  9. Flow Suppressed Messages
+
+
+
+----------------
+; Legal Notice ;
+----------------
+Copyright (C) 2024  Intel Corporation. All rights reserved.
+Your use of Intel Corporation's design tools, logic functions 
+and other software and tools, and any partner logic 
+functions, and any output files from any of the foregoing 
+(including device programming or simulation files), and any 
+associated documentation or information are expressly subject 
+to the terms and conditions of the Intel Program License 
+Subscription Agreement, the Intel Quartus Prime License Agreement,
+the Intel FPGA IP License Agreement, or other applicable license
+agreement, including, without limitation, that your use is for
+the sole purpose of programming logic devices manufactured by
+Intel and sold by Intel or its authorized distributors.  Please
+refer to the applicable agreement for further details, at
+https://fpgasoftware.intel.com/eula.
+
+
+
++-------------------------------------------------------------------------------------+
+; Flow Summary                                                                        ;
++------------------------------------+------------------------------------------------+
+; Flow Status                        ; Successful - Tue Dec 22 18:56:02 2026          ;
+; Quartus Prime Version              ; 23.1std.1 Build 993 05/14/2024 SC Lite Edition ;
+; Revision Name                      ; platform                                       ;
+; Top-level Entity Name              ; board                                          ;
+; Family                             ; Cyclone IV E                                   ;
+; Device                             ; EP4CE115F29C7                                  ;
+; Timing Models                      ; Final                                          ;
+; Total logic elements               ; 60,194 / 114,480 ( 53 % )                      ;
+;     Total combinational functions  ; 45,762 / 114,480 ( 40 % )                      ;
+;     Dedicated logic registers      ; 46,595 / 114,480 ( 41 % )                      ;
+; Total registers                    ; 46595                                          ;
+; Total pins                         ; 94 / 529 ( 18 % )                              ;
+; Total virtual pins                 ; 0                                              ;
+; Total memory bits                  ; 1,340,127 / 3,981,312 ( 34 % )                 ;
+; Embedded Multiplier 9-bit elements ; 454 / 532 ( 85 % )                             ;
+; Total PLLs                         ; 0 / 4 ( 0 % )                                  ;
++------------------------------------+------------------------------------------------+
+
+
++-----------------------------------------+
+; Flow Settings                           ;
++-------------------+---------------------+
+; Option            ; Setting             ;
++-------------------+---------------------+
+; Start date & time ; 12/22/2026 18:47:23 ;
+; Main task         ; Compilation         ;
+; Revision Name     ; platform            ;
++-------------------+---------------------+
+
+
++--------------------------------------------------------------------------------------------------------------+
+; Flow Non-Default Global Settings                                                                             ;
++--------------------------+----------------------------------------+---------------+-------------+------------+
+; Assignment Name          ; Value                                  ; Default Value ; Entity Name ; Section Id ;
++--------------------------+----------------------------------------+---------------+-------------+------------+
+; COMPILER_SIGNATURE_ID    ; 127796552812178.179794544306018        ; --            ; --          ; --         ;
+; NUM_PARALLEL_PROCESSORS  ; 6                                      ; --            ; --          ; --         ;
+; OPTIMIZATION_TECHNIQUE   ; -- (Not supported for targeted family) ; Balanced      ; --          ; --         ;
+; PROJECT_OUTPUT_DIRECTORY ; platform_output                        ; --            ; --          ; --         ;
+; TOP_LEVEL_ENTITY         ; board                                  ; platform      ; --          ; --         ;
+; VERILOG_MACRO            ; PLATFORM=1                             ; --            ; --          ; --         ;
++--------------------------+----------------------------------------+---------------+-------------+------------+
+
+
++--------------------------------------------------------------------------------------------------------------------------+
+; Flow Elapsed Time                                                                                                        ;
++----------------------+--------------+-------------------------+---------------------+------------------------------------+
+; Module Name          ; Elapsed Time ; Average Processors Used ; Peak Virtual Memory ; Total CPU Time (on all processors) ;
++----------------------+--------------+-------------------------+---------------------+------------------------------------+
+; Analysis & Synthesis ; 00:02:34     ; 1.0                     ; 1485 MB             ; 00:03:28                           ;
+; Fitter               ; 00:05:42     ; 1.1                     ; 2368 MB             ; 00:17:47                           ;
+; Assembler            ; 00:00:05     ; 1.0                     ; 606 MB              ; 00:00:05                           ;
+; Timing Analyzer      ; 00:00:17     ; 2.0                     ; 1277 MB             ; 00:00:31                           ;
+; Total                ; 00:08:38     ; --                      ; --                  ; 00:21:51                           ;
++----------------------+--------------+-------------------------+---------------------+------------------------------------+
+
+
++--------------------------------------------------------------------------------------------------+
+; Flow OS Summary                                                                                  ;
++----------------------+----------------------------+----------------+------------+----------------+
+; Module Name          ; Machine Hostname           ; OS Name        ; OS Version ; Processor type ;
++----------------------+----------------------------+----------------+------------+----------------+
+; Analysis & Synthesis ; dulana-ThinkPad-P14s-Gen-4 ; Ubuntu 24.04.4 ; 24         ; x86_64         ;
+; Fitter               ; dulana-ThinkPad-P14s-Gen-4 ; Ubuntu 24.04.4 ; 24         ; x86_64         ;
+; Assembler            ; dulana-ThinkPad-P14s-Gen-4 ; Ubuntu 24.04.4 ; 24         ; x86_64         ;
+; Timing Analyzer      ; dulana-ThinkPad-P14s-Gen-4 ; Ubuntu 24.04.4 ; 24         ; x86_64         ;
++----------------------+----------------------------+----------------+------------+----------------+
+
+
+------------
+; Flow Log ;
+------------
+quartus_map --read_settings_files=on --write_settings_files=off platform -c platform
+quartus_fit --read_settings_files=off --write_settings_files=off platform -c platform
+quartus_asm --read_settings_files=off --write_settings_files=off platform -c platform
+quartus_sta platform -c platform
+
+
+

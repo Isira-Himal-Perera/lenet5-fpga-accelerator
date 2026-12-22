@@ -1,5 +1,14 @@
 # LeNet-5 FPGA Accelerator
 
+## V16 · Memory and profiling prototype
+
+[Build and run](de2-115/v16/) · [Simulation evidence](de2-115/v16/TESTS.txt) · [Board validation](de2-115/v16/VALIDATION.md)
+
+Four-word synchronous dynamic random-access memory reads feed a registered double buffer. The controller records four transition timestamps. The host can split a single line of separated digits. The Quartus fit, physical memory timing and hardware throughput are pending.
+
+## V15.1 · Maintenance
+The V15 folder keeps the prior arithmetic, isolates new test output in sim_output, sizes memory commands explicitly and optionally loads local board timing bounds. The archived reports describe the original V15 fit.
+
 ## V15 · PicoRV32 batch processing on DE2-115
 
 [Source and setup](de2-115/v15-batch/) · [Fitter summary](de2-115/v15-batch/reports/platform.fit.summary) · [Timing review](de2-115/v15-batch/reports/REVIEW.md) · [Memory test and evaluation](de2-115/v15-batch/VALIDATION.md)
