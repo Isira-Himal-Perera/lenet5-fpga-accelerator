@@ -1,10 +1,16 @@
 # LeNet-5 FPGA Accelerator
 
-## V17.4 · Streaming hardware integration candidate
+## V17.5 · Expanded external image queue
+
+[Ubuntu and Windows instructions](de2-115/v17.5/)
+
+The circular buffer now addresses 131,072 grayscale frames across 128 MiB of external memory. One LeNet engine continues to classify one frame at a time. The new build still needs Quartus fitting and board validation.
+
+## V17.4 · Latest fitted streaming accelerator
 
 [Simulation, Quartus and board instructions for Ubuntu and Windows](de2-115/v17.4/)
 
-PicoRV32 schedules a four-slot queue with next-frame prefetch. Two Linux simulations passed, each checking 40 predictions and 400 scores. Platform Designer generation, fitting and hardware verification remain pending.
+PicoRV32 schedules a four-slot queue with next-frame prefetch. Two Linux simulations passed, each checking 40 predictions and 400 scores. Quartus fitted 60,354 logic elements, 187 M9K blocks and 454 nine-bit multiplier equivalents. Worst internal 50 MHz setup and hold margins were +1.955 ns and +0.135 ns. External timing and physical testing remain open.
 
 ## V17.3 · Continuous stream simulation
 
@@ -12,7 +18,7 @@ PicoRV32 schedules a four-slot queue with next-frame prefetch. Two Linux simulat
 
 PicoRV32 schedules frames from a four-slot circular queue. Uploads can overlap inference and results return individually. The simulation checked 40 predictions and 400 scores using ten repeated examples. V16 remains the fitted accelerator. External memory timing and board tests remain open.
 
-## V16 · Latest fitted accelerator for DE2-115
+## V16 · Earlier fitted accelerator for DE2-115
 
 [Build and run](de2-115/v16/) · [Simulation evidence](de2-115/v16/TESTS.txt) · [Board validation](de2-115/v16/VALIDATION.md)
 
