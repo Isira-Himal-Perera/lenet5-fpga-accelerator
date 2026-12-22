@@ -1,6 +1,6 @@
 # V17.5 · Streaming LeNet on DE2-115
 
-Simulation passed on Linux. The Quartus project generator targets Cyclone IV E EP4CE115F29C7. Platform Designer generation, fitting, external memory timing and board operation still require verification. Keep V17.4 as the fitted baseline.
+Simulation passed on Linux. The Quartus project generator targets Cyclone IV E EP4CE115F29C7. Platform Designer generation and Quartus fitting passed. External memory timing and board operation remain unverified. V17.5 is the latest fitted revision.
 
 ## Ubuntu 24.04
 
@@ -74,3 +74,27 @@ python3 board_test.py --count 10000 --window 256
 ```
 
 The test checks ordered predictions, all scores and core cycles against known examples. Long transfers may take considerable time. Raw records overwrite project/results.bin each run. Treat 32-bit timing counters as modular values that wrap every 85.9 seconds at 50 MHz.
+
+## Quartus compilation results
+
+Compiled on 22 December 2026 using Quartus Prime Lite 23.1std.1.
+
+| Resource | Result |
+|---|---:|
+| Device | EP4CE115F29C7 |
+| Logic elements | 60,396 (53%) |
+| Registers | 46,535 |
+| Memory bits | 1,313,519 (33%) |
+| M9K blocks | 187 (43%) |
+| 9-bit multiplier equivalents | 454 (85%) |
+| PicoRV32 logic cells | 1,188 |
+| Clock frequency | 50 MHz |
+| Worst internal setup slack | +1.832 ns |
+| Worst internal hold slack | +0.132 ns |
+| Addressable image slots | 131,072 |
+
+Quartus fitting passed. External SDRAM timing remains
+incompletely constrained. Physical operation and full-capacity
+testing are pending.
+
+[Compilation summaries](reports/)

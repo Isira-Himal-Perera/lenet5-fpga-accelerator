@@ -4,9 +4,9 @@
 
 [Ubuntu and Windows instructions](de2-115/v17.5/)
 
-The circular buffer now addresses 131,072 grayscale frames across 128 MiB of external memory. One LeNet engine continues to classify one frame at a time. The new build still needs Quartus fitting and board validation.
+The circular buffer now addresses 131,072 grayscale frames across 128 MiB of external memory. One LeNet engine continues to classify one frame at a time. Quartus fitting passed. Physical board validation remains pending.
 
-## V17.4 · Latest fitted streaming accelerator
+## V17.4 · Previous streaming accelerator
 
 [Simulation, Quartus and board instructions for Ubuntu and Windows](de2-115/v17.4/)
 
