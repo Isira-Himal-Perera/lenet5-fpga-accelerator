@@ -2,7 +2,7 @@
 module dram(input wire clk,rst_n,req,wr,input wire[24:0] addr,input wire[31:0] wd,
  output logic ack,output logic[31:0] rd,output logic[12:0] a,inout wire[31:0] dq,
  output logic[2:0] cmd,output logic[1:0] ba);
- localparam NOP=7,PRE=2,REF=1,MODE=0,ACT=3,READ=5,WRITE=4;
+ localparam logic [2:0] NOP=7,PRE=2,REF=1,MODE=0,ACT=3,READ=5,WRITE=4;
  enum logic[3:0] {POWER,INIT1,INIT2,SETMODE,IDLE,COLUMN,RETURN_DATA,RELEASE_BUS} state;
  logic[13:0] delay_count;
  logic[9:0] age;

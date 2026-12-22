@@ -3,7 +3,7 @@
 Keep V13 and V14 intact. This is simulation-tested source, pending Quartus fitting and board checks. Use the de2 directory for all commands.
 
 ## Ubuntu
-Install Verilator 5, a C++ compiler, make, Python 3, NumPy, Pillow and Tcl. Run bash test.sh. Open sim-inspect.html for the ten output scores and pooled channels or sim-high.html for a 33-frame batch. These web pages are local. TESTS.txt records the supplied run. The reference uses ten repeated examples. Accuracy here cannot be extrapolated to new data.
+Install Verilator 5, a C++ compiler, make, Python 3, NumPy, Pillow and Tcl. Run bash test.sh. Open sim_output/sim-inspect.html for the ten output scores and pooled channels or sim_output/sim-high.html for a 33-frame batch. These web pages are local. TESTS.txt records the supplied run. The reference uses ten repeated examples. Accuracy here cannot be extrapolated to new data.
 
 Set the Quartus Lite 23.1 environment and choose a build.
 

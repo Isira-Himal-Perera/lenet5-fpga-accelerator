@@ -5,7 +5,7 @@ os.chdir(Path(__file__).resolve().parent)
 with tempfile.TemporaryDirectory() as d:
  p=Path(d)
  source=bytes(range(256))*133
- reply=b''.join(bytes.fromhex(x[4:]) for x in Path('capture').read_text().splitlines() if x.startswith('ROW '))
+ reply=b''.join(bytes.fromhex(x[4:]) for x in Path(os.getenv('SIM_DIR','.'),'capture').read_text().splitlines() if x.startswith('ROW '))
  (p/'in').write_bytes(source)
  (p/'ref').write_bytes(reply)
  script=Path('transfer.tcl').read_text().split('if {![llength')[0]+'''

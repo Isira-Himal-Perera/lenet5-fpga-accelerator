@@ -19,7 +19,7 @@ flowchart TD
     M -->|Ordered records| H
 ```
 
-Run bash test.sh from de2. Open sim-inspect.html locally and inspect the pooled channels. Open sim-high.html for the batch ending at slot 99,999. The simulated images-per-second metric excludes upload and readout. Use host elapsed time when reporting user-visible throughput.
+Run bash test.sh from de2. Open sim_output/sim-inspect.html locally and inspect the pooled channels. Open sim_output/sim-high.html for the batch ending at slot 99,999. The simulated images-per-second metric excludes upload and readout. Use host elapsed time when reporting user-visible throughput.
 
 For the viva, one member can explain multiply and accumulate operations and feature dimensions, another the processor program and alternating buffers, and the third external memory, host transfers and verification. All three should explain why prefetch can overlap inference and why overlapping two classifications would need different hardware.
 
@@ -36,3 +36,7 @@ From de2 run bash check.sh for a simulation with 2,048 words per bank, followed 
 **Programming this diagnostic starts a destructive test of all 128 MiB of external memory. Save anything needed before loading it.** After timing and pin review, load check_output/memcheck.sof using Quartus Programmer. Tap KEY0 to restart. HEX0 shows a dash during testing, P on pass or F on mismatch. A persistent dash is inconclusive. Each pass writes the entire address-derived pattern before reading it back. The second pass inverts the pattern. This test does not guarantee timing closure in a different fit.
 
 Reprogram with platform_output/platform.sof, reset, then run python3 batch.py --inspect followed by python3 batch.py --count 33 --base 99967. Only after a fresh successful upload run python3 batch.py --count 33 --base 99967 --replay. Record the observed output and board revision. A replay requires unchanged memory.
+
+### V15.1 reproducibility changes
+
+The simulation writes into sim_output. Original reports describe V15. Use local-delays.tcl in de2 to define read_min, read_max, write_min and write_max in nanoseconds after calculation. The active constraints automatically load this optional file and the existing template. No manual source command is needed. Check unconstrained paths after recompiling. Command constants now use three bits explicitly.

@@ -35,6 +35,7 @@ def prepare(f):
  out.paste(im,((32-im.width)//2,(32-im.height)//2))
  return out.tobytes()
 def report(raw,n,base,labels,title,t=0,golden=False):
+ if args.check: title=str(Path(os.getenv('SIM_DIR','.'),title))
  if len(raw) not in (64*n,64*n+1576): raise ValueError('Incomplete transfer')
  matrix=[[0]*10 for _ in range(10)]
  rows=[]
@@ -64,7 +65,7 @@ def report(raw,n,base,labels,title,t=0,golden=False):
  Path(title+'.html').write_text(page)
  return bytes(maps)
 if args.check:
- lines=Path('capture').read_text().splitlines()
+ lines=Path(os.getenv('SIM_DIR','.'),'capture').read_text().splitlines()
  data=[bytes.fromhex(x[4:]) for x in lines if x.startswith('ROW ')]
  maps=bytes.fromhex(next(x[4:] for x in lines if x.startswith('MAP ')))
  if len(data)!=100: raise ValueError('Incomplete test')
