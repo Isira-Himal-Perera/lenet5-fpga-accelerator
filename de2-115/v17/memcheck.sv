@@ -24,7 +24,7 @@ always_ff @(posedge clk or negedge rst_n)
  else if(ack) begin
   if(reading && rd!==burst) failed<=1;
   else begin
-   count<=count+(reading ? 4 : 1);
+   count<=count+{{(WIDTH-1){1'b0}}, (reading ? 3'd4 : 3'd1)};
    if((&count[WIDTH+1:2]) && (reading || (&count[1:0]))) begin
     reading<=!reading;
     if(reading) begin
