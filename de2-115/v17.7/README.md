@@ -1,6 +1,6 @@
 # V17.7 · Streaming LeNet on DE2-115
 
-Simulation passed on Linux. The Quartus project generator targets Cyclone IV E EP4CE115F29C7. Platform Designer generation, fitting, external memory timing and board operation still require verification. Keep V17.5 as the fitted baseline.
+Simulation passed on Linux. The Quartus project generator targets Cyclone IV E EP4CE115F29C7. Platform Designer generation and Quartus fitting completed successfully. External memory timing and physical board validation remain pending.
 
 ## Ubuntu 24.04
 
@@ -96,3 +96,39 @@ python3 board_test.py --count 40 --live
 The host repeats ten reference images and checks results. Replay recreates the local reference file but transmits only the header and result requests. Start small. A failed transfer may require reset and re-upload.
 
 For your own image, supply a 32 by 32 bright digit on black. Prepare offline with python3 board_test.py --image digit.png --live --prepare-only. Remove --prepare-only only after hardware validation. Use --replay --wide with the same image to compare all ten scores after rereading memory.
+
+## Quartus compilation results
+
+Compiled using Quartus Prime Lite 23.1std.1.
+
+Target device: Cyclone IV E EP4CE115F29C7.
+
+| Resource | Usage | Utilization |
+|---|---:|---:|
+| Logic elements | 60,984 / 114,480 | 53% |
+| Registers | 46,797 / 114,480 | 41% |
+| Memory bits | 1,313,519 / 3,981,312 | 33% |
+| M9K blocks | 189 / 432 | 44% |
+| Embedded 9-bit multipliers | 454 / 532 | 85% |
+| Pins | 135 / 529 | 26% |
+| PLLs | 0 / 4 | 0% |
+
+### Timing
+
+- Clock frequency: 50 MHz
+- Worst internal setup slack: +1.138 ns
+- Worst internal hold slack: +0.129 ns
+- Constrained internal timing passed.
+- External memory timing remains incomplete.
+
+### Simulated performance
+
+- Neural inference: 3,442 cycles
+- Neural inference latency: 68.84 microseconds
+- Direct post-upload latency: 69.62 microseconds
+- Stored first-image latency: 80.10 microseconds
+
+These measurements exclude computer communication time
+and require physical board validation.
+
+[Compilation reports](reports/)
