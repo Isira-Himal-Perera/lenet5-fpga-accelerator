@@ -1,5 +1,19 @@
 # LeNet-5 FPGA Accelerator
 
+## V17.7 — Bank-interleaved LeNet-5 accelerator
+
+[Architecture, simulation and build instructions](de2-115/v17.7/)
+
+- PicoRV32 supervised inference
+- Four-bank SDRAM interleaving
+- Direct image loading and simultaneous storage
+- 128-bit internal image buffers
+- External SRAM result storage
+- Dataset replay
+- Simulated direct first-image latency of 69.62 microseconds
+- Physical board and external memory timing validation pending
+
+
 ## V17.5 · Expanded external image queue
 
 [Ubuntu and Windows instructions](de2-115/v17.5/)
