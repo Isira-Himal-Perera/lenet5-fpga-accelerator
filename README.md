@@ -1,18 +1,150 @@
 # LeNet-5 FPGA Accelerator
 
-## V17.7 — Bank-interleaved LeNet-5 accelerator
+## Start here · V17.7 digit classifier
 
-[Architecture, simulation and build instructions](de2-115/v17.7/)
+The Terasic DE2-115 board classifies **one handwritten digit per 32 × 32 image**. A computer supplies grayscale pixels. A PicoRV32 processor schedules work. A dedicated LeNet-5 convolutional neural network computes ten signed scores. The index of the largest score is the digit. A batch holds many single-digit frames. Splitting a photograph of a multi-digit number into separate digits is a separate preprocessing task.
 
-- PicoRV32 supervised inference
-- Four-bank SDRAM interleaving
-- Direct image loading and simultaneous storage
-- 128-bit internal image buffers
-- External SRAM result storage
-- Dataset replay
-- Simulated direct first-image latency of 69.62 microseconds
-- Physical board and external memory timing validation pending
+**Which version should I open?** Use [V17.7](de2-115/v17.7/) for the classifier. Its Quartus reports at commit `6d8ff3c` establish fitting and internal timing on the Cyclone IV E EP4CE115F29C7 field-programmable gate array (FPGA). Older installation guides below apply to their own versions. V17.8, when present, is a separate diagnostic that overwrites both external memories. Programming it replaces the classifier. Never use its resource counts as accelerator results.
 
+[Follow one image](#follow-one-image) · [Source guide](#source-guide) · [Reproduce the results](#reproduce-the-results) · [Evaluation roles](#evaluation-roles) · [Change log](#classifier-change-log)
+
+### Follow one image
+
+```mermaid
+flowchart TD
+    Host["Computer · 1,024 pixels"] --> Link["Joint Test Action Group (JTAG) link"]
+    Link --> Bridge["Stream controller"]
+    Bridge -->|All uploads| Store["External image memory"]
+    Bridge -->|Live copy| Buffer["Two on-chip image buffers"]
+    Store -->|Stored or replay| Buffer
+    CPU["PicoRV32 supervisor"] -->|Fetch, launch, retire| Bridge
+    Bridge -->|Start| Core["One LeNet-5 engine"]
+    Buffer --> Core
+    Core -->|Done, digit, scores| Bridge
+    Core --> Display["Seven-segment display"]
+    Bridge -->|Stored results| Archive["External result memory"]
+    Archive -->|Drain| Link
+    Bridge -->|Live result| Link
+```
+
+1. The host converts a 32 × 32 bright digit on a dark background to 1,024 unsigned bytes. The three-byte command encodes a frame count and mode. The transport moves at most 30 payload bytes per exchange.
+2. **Live** copies accepted pixels into external synchronous dynamic random-access memory (SDRAM) and an on-chip buffer. The last acknowledged write publishes the image. The next image can fill the opposite buffer while the current image runs. Two outstanding frames stall further input. The host must drain results.
+3. **Stored** finishes uploading the batch before starting inference. **Replay** reuses the last completed dataset with the same count while powered and without reset. Reads alternate banks every 16 bytes, pairing banks 0/1 or 2/3 on a shared 32-bit bus.
+4. The supervisor waits for work, requests a frame, waits for readiness, launches the engine and waits for a result slot before retirement. Live mode already has its pixels. The engine can finish before the host receives the result.
+5. Live results return through the link. Stored results go into separate static random-access memory (SRAM) for later collection. A ticket identifies the frame. Reset invalidates replay.
+
+| Storage | Layout | Consequence |
+|---|---|---|
+| External SDRAM | 128 MiB (mebibytes) / 1,024 bytes | 131,072 input slots, one classifier |
+| On-chip image store | 128 rows × 128 bits in four M9K embedded memory blocks | Two 1,024-byte buffers. A 16-byte write and byte selection serve different access widths |
+| External SRAM | 2 MiB / 16 or 64 bytes | 131,072 compact records or 32,768 full records |
+| Compact result | Digit, inference cycles, elapsed ticks, ticket | Four little-endian 32-bit words |
+| Full result | Digit, ten scores, cycles, elapsed ticks, ticket, received count, busy cycles | Scores are signed. Live always returns full records |
+
+**Worked example.** Pixel 35 of frame 1 has byte offset 1,059. Its 32-bit word index is 264, byte lane 3. Bank bits 3 and 2 of 264 select bank 2. Within the on-chip frame it belongs to 16-byte row 2, lane 3. This separates external addressing from the address the classifier reads.
+
+### What the neural engine does
+
+| Step | Output | Explain at the board |
+|---|---|---|
+| First valid 5 × 5 convolution | 28 × 28 × 6 | Each filter examines a moving window |
+| First 2 × 2 maximum pooling | 14 × 14 × 6 | Keep the largest value in each non-overlapping square |
+| Second valid 5 × 5 convolution | 10 × 10 × 16 | Each filter combines six input channels |
+| Second maximum pooling | 5 × 5 × 16 | Flatten in the same order as training to get 400 values |
+| Three fully connected layers | 120 → 84 → 10 | The first two produce features. The last produces scores |
+| Maximum selection | Digit 0–9 | Comparing scores suffices for the winner. They are not probabilities |
+
+The integer reference uses signed 8-bit weights, signed 32-bit biases and unsigned 8-bit features. Before each hidden output is stored, clamp negative values to zero, multiply by the layer scale, divide by 2^32 with ties rounded to even and saturate at 255. Compare all ten final scores when debugging. A correct digit alone can hide arithmetic errors.
+
+The finite state machine follows `IDLE → FRAME_RESET → C1 → C2 → F1 → F2 → F3 → PAIR_REDUCE → FINAL_REDUCE → DECIDE → IDLE`. Start leaves idle. The convolution and dense states wait for their respective completion flags. The second convolution can consume available pooled inputs during C1. The first dense engine starts early and waits for valid features. State durations therefore cannot be treated as independent layer runtimes.
+
+### Source guide
+
+Start with the tracked files. The preparation script builds a generated project from several versions. Editing generated copies loses changes on regeneration.
+
+| Read in this order | What to inspect |
+|---|---|
+| [Project generator](de2-115/v17.7/prepare.py) | Python script that copies dependencies, widens the image store and constructs Platform Designer components. Review its replacements before changing V16 |
+| [Host](de2-115/v17.7/board_test.py) and [transport](de2-115/v17.7/transfer.tcl) | Python handles pixels and verification. Tool Command Language drives the Quartus source/probe mailbox, instance L177 |
+| [Stream controller](de2-115/v17.7/stream.sv) | SystemVerilog hardware source for input acceptance, queue ownership, launch and result storage. Trace received minus retired |
+| [Supervisor](de2-115/v17.3/scheduler.sv) | SystemVerilog wrapper containing the processor instructions and local address decoder |
+| [Memory controller](de2-115/v17.7/dram.sv) | SystemVerilog bank selection, refresh, row activation, burst capture and acknowledgement |
+| [Compute sources](de2-115/v16/de2/ip/ln12_cnn/) | Follow core, convolution stages, line buffers, pooling, dense engines and winner selection. Check the generated core for the V17.7 image port |
+| [Integer model](de2-115/v16/de2/model.py) and [exported parameters](de2-115/v16/sw/export/) | Reference arithmetic, input samples, weights, biases and scale factors |
+| [Testbench](de2-115/v17.7/link_tb.sv) and [score checker](de2-115/v17.7/verify.py) | SystemVerilog stimulus with ideal memories, followed by Python comparisons |
+| [Quartus reports](de2-115/v17.7/reports/) | Fitter resource mapping, compilation messages and static timing evidence |
+
+**Processor address map.** These are local byte addresses implemented in the supervisor. They are separate from the image store and the computer mailbox.
+
+| Access | Decimal addresses and meanings |
+|---|---|
+| Instruction fetch | 0–40 in steps of four, embedded program |
+| Read | 256 run, 260 first slot, 268 ready to launch, 280 completion eligible for retirement |
+| Write | 272 fetch, 276 launch, 284 retire result |
+
+### Reproduce the results
+
+From the repository root on Ubuntu with a C++ compiler, Python virtual environments and Tcl installed, or in Ubuntu under Windows Subsystem for Linux, run the following. No board is needed.
+
+```bash
+python3 -m venv ~/lenet177
+source ~/lenet177/bin/activate
+python3 -m pip install numpy pillow verilator==5.54.0
+bash de2-115/v17.7/test.sh
+bash de2-115/v17.7/compare.sh
+```
+
+The first shell script runs the V17.7 tests. The second measures the V17.5 baseline. Expect 203 predictions and 1,630 checked scores across repeated samples and record formats. Compact records omit scores. The ten reference images are reused. This regression cannot establish accuracy on unseen digits.
+
+For Quartus Lite 23.1 with Cyclone IV support, use the [Ubuntu and native Windows build instructions](de2-115/v17.7/). The archived fit supersedes the earlier pending-fit note in that guide. For an offline input check, run `python3 de2-115/v17.7/board_test.py --image digit.png --live --prepare-only` with a 32 × 32 image. This prepares pixels and prints a software prediction without contacting hardware.
+
+| Evidence | Result | Boundary |
+|---|---|---|
+| Simulation at 50 MHz | 3,442 clocks × 20 ns = 68.84 microseconds | Classifier launch to done |
+| Simulation, first live frame | 39 + 3,442 clocks = 69.62 microseconds | Last input write acknowledgement to done |
+| Simulation, first stored frame | 563 + 3,442 clocks = 80.10 microseconds | Same boundary, includes memory reload |
+| Quartus fit | 60,984 logic elements, 189 M9K blocks, 454 of 532 nine-bit multiplier equivalents | Includes fitted PicoRV32 supervisor |
+| Internal timing | Worst setup +1.138 ns and hold +0.129 ns | Only constrained internal paths |
+
+**Open risks.** External memory timing is incomplete. The archived report lists 32 SDRAM and 16 SRAM input ports plus 50 SDRAM and 39 SRAM output ports without delays. Check actual component speed grades, board delays and bus turnaround. Record a physical board run and host-to-host latency separately. The longest reported internal setup path starts at the address map memory and ends at the first dense layer pixel register. A long path limits clock speed. It need not consume the most cycles.
+
+### Evaluation roles
+
+These are proposed study responsibilities. Describe individual authorship using the actual group work and commit history.
+
+| Lead | Own the explanation | Show evidence | Question to answer |
+|---|---|---|---|
+| 1 · Model and arithmetic | Quantization, convolution, pooling, flattening, dense layers and winner | Trace one reference image and compare every score | Why can a correct winner mask a rounding error? |
+| 2 · Memory and board integration | Platform Designer, buffer ownership, bank addressing, SRAM, pins and timing | Derive the pixel-35 example and show the fitted image memory | Why do four banks still share one transfer bus? |
+| 3 · Processor, host and verification | PicoRV32 instructions, handshake, modes, result decoding and tests | Trace one ticket from upload to retirement and show a replay | Why can done occur before the result is available? |
+
+For a nine-minute explanation, give each person three minutes. Lead 3 opens with the host request, Lead 2 follows the pixels into the working buffer, Lead 1 explains how pixels become scores. Lead 3 uses the end of their allocation to show the checked result. For rehearsal, rotate one role clockwise and repeat without notes.
+
+**Questions every member should answer**
+
+- **How many images run simultaneously?** One inference engine works on one frame. Upload or prefetch of another frame can overlap it.
+- **What does the processor contribute?** It polls status and issues commands. Dedicated hardware performs the multiply and accumulate work.
+- **What prevents overwrites?** Live acceptance stops at two outstanding frames. A buffer becomes reusable after retirement. The host must consume responses.
+- **Why is direct mode faster?** The incoming copy already occupies the working buffer. The classifier still takes 3,442 clocks.
+- **How would you debug a wrong digit?** Check polarity and all 1,024 bytes, compare live and replay scores, then compare intermediate integer features to locate the first divergence.
+- **What has actually passed?** Simulation and internal fitting/timing have evidence. External timing, board reliability and measured end-to-end performance require separate evidence.
+
+### Classifier change log
+
+| Revision | Main change |
+|---|---|
+| Early work through V6 | Quantization, window and pooling tests, integrated serial accelerator and first dense address optimization |
+| V8.1 → V9 → V10 → V11 | Parallel convolution, revised scheduling, display and streamed first dense layer |
+| V12 → V13 | Single-cable host interface followed by PicoRV32 supervision |
+| V14 prototype → V15 → V15.1 | External batch storage, processor-managed batches and controller/test corrections |
+| V16 → V17 / V17.1 | Embedded buffers, burst reads and profiling followed by separate memory diagnostics |
+| V17.3 → V17.4 → V17.5 | Ring simulation, fitted streaming integration and 131,072 addressable slots |
+| V17.6 experiment → V17.7 | Wide buffer writes and replay, then interleaved reads and direct live copies |
+| V17.8 diagnostic | Separate memory tests and timing audit. No classifier speed change |
+
+**For the next contributor or coding assistant.** Record the branch and commit, read the generator and the relevant controller, then reproduce the regression before changing a dependency. Keep the fitted reference reproducible. For each revision update the change log with the change, test command, measurement boundary and remaining uncertainty. Distinguish proposed targets from measured results. Retain these older guides for reproducing earlier releases.
+
+## Earlier release documentation
 
 ## V17.5 · Expanded external image queue
 
