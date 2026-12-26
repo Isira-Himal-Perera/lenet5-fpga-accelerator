@@ -1,0 +1,5 @@
+PASS missing acknowledgement timeout
+PASS dram_fault=0 sram_fault=0 detected=    0
+PASS dram_fault=1 sram_fault=0 detected=    2
+PASS dram_fault=0 sram_fault=1 detected=    2
+PASS dram_fault=1 sram_fault=1 detected=    4
