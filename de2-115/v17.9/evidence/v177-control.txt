@@ -1,0 +1,3 @@
+[17913380000] %Fatal: link_tb.sv:124: Assertion failed in link_tb.check_image.unnamedblk10.unnamedblk11.unnamedblk12: byte 296 reload 1
+%Error: ../link_tb.sv:124: Verilog $stop
+Aborting...

@@ -1,0 +1,50 @@
+PASS 1 frames, last retirement tick (mod 2^32) 4052
+FIRST_LAUNCH 585
+STATE 1 at 1
+STATE 2 at 2
+STATE 3 at 1041
+STATE 4 at 2897
+STATE 5 at 2951
+STATE 6 at 3348
+STATE 7 at 3439
+STATE 8 at 3440
+STATE 9 at 3441
+V17.9 load to launch=587, inference=3442, total=4029
+STATE 0 at 3442
+DRAIN 4210
+FIRST_LAUNCH 583
+DRAIN 4208
+FIRST_LAUNCH 583
+DRAIN 140747
+FIRST_LAUNCH 586
+DRAIN 140750
+FIRST_LAUNCH 586
+DRAIN 140630
+FIRST_LAUNCH 3218
+FIRST_LAUNCH 588
+DRAIN 140752
+DIRECT write ack to launch=37
+FIRST_LAUNCH 3226
+FIRST_LAUNCH 593
+RAW 070000007cacffffb1f3ffffc6060000300d000024c1ffff87dfffffa21cffff728f000034deffff1d040000720d0000d40f00000000000001000000720d0000
+PASS direct and reload byte checks, all 37 patterns
+PASS replay without writes, SRAM drain, streaming and count rejection
+PASS 1 frames, last retirement tick (mod 2^32) 4044
+PASS 1 frames, last retirement tick (mod 2^32) 4042
+PASS 40 frames, last retirement tick (mod 2^32) 140581
+PASS 40 frames, last retirement tick (mod 2^32) 140584
+PASS 40 frames, last retirement tick (mod 2^32) 140584
+PASS 40 frames, last retirement tick (mod 2^32) 143216
+PASS 40 frames, last retirement tick (mod 2^32) 140586
+PASS 1 frames, last retirement tick (mod 2^32) 6685
+PASS 203 predictions and 1630 scores
+LN_DONE
+LN_DONE
+LN_DONE
+LN_DONE
+LN_DONE
+LN_DONE
+LN_DONE
+LN_DONE
+PASS mock transport
+PASS diagnostic framing

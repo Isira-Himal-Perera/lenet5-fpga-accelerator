@@ -1,0 +1,7 @@
+{
+  "source": "",
+  "dram_read": [null, null],
+  "dram_write": [null, null],
+  "sram_read": [null, null],
+  "sram_write": [null, null]
+}
