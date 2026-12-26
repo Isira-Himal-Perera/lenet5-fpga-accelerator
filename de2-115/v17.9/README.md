@@ -2,6 +2,12 @@
 
 This additive revision leaves V17.7 intact. It requires V16 and V17.3 for source generation. V17.9.1 bundles the V17.8 standalone testbench and diagnostic under memtest. The standalone test uses V17.9 dram.sv and the V16 clock module. No sibling V17.8 directory is required. The classifier is unchanged. The version-specific README is the change log. Keep V17.7 as the live-only fallback. Do not use V17.7 stored or replay scores as verified results.
 
+## V17.9.1 build results
+
+On 26 December 2026, Quartus Prime Lite 23.1std.1 on Ubuntu completed the EP4CE115F29C7 build with 0 errors and 163 warnings. The fit used 60,853 logic elements, 46,845 registers, 1,329,887 memory bits and 454 of 532 embedded 9-bit multiplier elements. Worst internal clk50 setup and hold slack were +2.286 ns and +0.132 ns at 50 MHz. All five standalone memory simulation cases passed.
+
+External SDRAM and SRAM bounds were absent, so timing.py blocked sign-off. Review the incomplete I/O assignments and inferred rp[3:0] latch warning before board acceptance. Physical stored and replay tests remain pending.
+
 ## Evidence and hypothesis
 
 The physical V17.7 report on Windows with Quartus Lite 20.1.1 shows three single live passes and ten live frames passing all 100 scores. Three stored and three replay runs failed despite digit 7, correct ticket and 3,442 clocks. Variable scores on the same replay suggest corruption in a path shared by stored and replay. Both memories participate, so those results alone do not identify the failing chip.
@@ -44,7 +50,7 @@ Install build-essential, tcl and python3-venv if needed. Run simulations before 
     powershell -NoProfile -ExecutionPolicy RemoteSigned -File .\build.ps1 -QuartusRoot $q
     py -3 timing.py
 
-Adjust the installed directory. Use Ubuntu under Windows Subsystem for Linux for simulation. Native compilation was not tested here. If compilation succeeds, the generated programming image is project/platform_output/platform.sof. Open project/platform.qpf in Quartus and project/lenet_v179.qsys in Platform Designer. A new fit is required. The archive contains no compiled programming file.
+Adjust the installed directory. Use Ubuntu under Windows Subsystem for Linux for simulation. The Windows build remains unverified for this revision. If compilation succeeds, the generated programming image is project/platform_output/platform.sof. Open project/platform.qpf in Quartus and project/lenet_v179.qsys in Platform Designer. A new fit is required. The archive contains no compiled programming file.
 
 ## Timing review before board testing
 

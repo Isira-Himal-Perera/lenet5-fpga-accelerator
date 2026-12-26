@@ -1,10 +1,26 @@
 # LeNet-5 FPGA Accelerator
 
-## Start here · V17.7 digit classifier
+## Start here · V17.9 classifier with the V17.9.1 memory test fix
+
+[Build on Ubuntu or Windows and run diagnostics](de2-115/v17.9/README.md) · [SDRAM controller](de2-115/v17.9/dram.sv) · [Timing audit](de2-115/v17.9/timing.py)
+
+V17.9 samples SDRAM data on the falling internal clock edge. V17.9.1 bundles the standalone memory tests under `memtest/`. All five memory simulations passed. The 50 MHz Quartus build passed internal timing. External memory timing and physical board acceptance remain pending.
+
+| Quartus Lite 23.1std.1 on DE2-115 | Result |
+|---|---:|
+| Logic elements | 60,853 / 114,480 (53%) |
+| Memory bits | 1,329,887 / 3,981,312 (33%) |
+| 9-bit multiplier elements | 454 / 532 (85%) |
+| Worst internal setup / hold slack | +2.286 / +0.132 ns |
+| Simulated CNN core latency at 50 MHz | 3,442 cycles (68.84 µs) |
+
+Core latency excludes host transfers and external memory access. The timing audit blocks until board-specific bounds are supplied and the project is rebuilt. Compare all ten scores during board tests.
+
+## V17.7 classifier reference
 
 The Terasic DE2-115 board classifies **one handwritten digit per 32 × 32 image**. A computer supplies grayscale pixels. A PicoRV32 processor schedules work. A dedicated LeNet-5 convolutional neural network computes ten signed scores. The index of the largest score is the digit. A batch holds many single-digit frames. Splitting a photograph of a multi-digit number into separate digits is a separate preprocessing task.
 
-**Which version should I open?** Use [V17.7](de2-115/v17.7/) for the classifier. Its Quartus reports at commit `6d8ff3c` establish fitting and internal timing on the Cyclone IV E EP4CE115F29C7 field-programmable gate array (FPGA). Older installation guides below apply to their own versions. V17.8, when present, is a separate diagnostic that overwrites both external memories. Programming it replaces the classifier. Never use its resource counts as accelerator results.
+**Which version should I open?** Use [V17.7](de2-115/v17.7/) as a live-only fallback. Stored and replay tests produced incorrect scores on hardware. The following architecture walkthrough and reports refer to V17.7. Its Quartus reports at commit `6d8ff3c` establish fitting and internal timing on the Cyclone IV E EP4CE115F29C7 field-programmable gate array (FPGA). Older installation guides below apply to their own versions. V17.8, when present, is a separate diagnostic that overwrites both external memories. Programming it replaces the classifier. Never use its resource counts as accelerator results.
 
 [Follow one image](#follow-one-image) · [Source guide](#source-guide) · [Reproduce the results](#reproduce-the-results) · [Evaluation roles](#evaluation-roles) · [Change log](#classifier-change-log)
 
