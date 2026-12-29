@@ -1,0 +1,36 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>V16 · LeNet</title>
+<style>
+body{background:#0c1929;color:#ecf4fc;font:16px system-ui;max-width:1080px;margin:5% auto;padding:0 18px}
+small,h2{color:#70e0c8}h1{font-size:38px}main{display:flex;gap:20px;flex-wrap:wrap}section{background:#152940;border-radius:16px;padding:20px;flex:1;overflow:auto;min-width:270px}td,th{padding:6px;text-align:center}select{background:white;padding:8px;border-radius:6px}meter{width:50%}canvas{image-rendering:pixelated;margin:5px;width:80px}p{line-height:1.7}
+
+#timing {margin:20px 0}
+.stage{display:grid;grid-template-columns:112px 1fr 168px;align-items:center;gap:12px;margin:14px 0;font-size:14px;font-variant-numeric:tabular-nums}
+.track{background:#0c1929;height:18px;border-radius:3px}
+.track span{display:block;height:100%;border-radius:3px;min-width:2px}
+.stage output{text-align:right}
+@media(max-width:560px){.stage{grid-template-columns:1fr auto}.track{grid-row:2;grid-column:1/3}}
+</style>
+<small id="mode"></small><h1>LeNet batch review</h1><p id="summary"></p>
+<main><section><h2>Classification matrix</h2>Rows are labels. Columns are predictions.<table id="grid"></table><p>Only labeled images contribute. The spreadsheet export contains every slot.</p></section>
+<section><h2>Inspect a prediction</h2><select id="choice"></select><p id="info"></p><div id="bars"></div><small>Raw scores scaled to the displayed range. The gap is not a probability.</small></section></main><section id="timing"><h2>Layer timing</h2>
+<p id="duration"></p><div id="timeline"></div>
+<small>Each bar starts at its measured offset from launch. Convolutions include pooling. Overlapping intervals share clock cycles.</small>
+</section><div id="features"></div>
+<script>
+const [name16,msg,m,rows,maps]=@DATA@;
+mode.textContent='V16   /   '+name16.toUpperCase();summary.textContent=msg;
+grid.innerHTML='<tr><th></th>'+m.map((r,i)=>'<th>'+i+'</th>').join('')+'</tr>'+m.map((r,i)=>'<tr><th>'+i+'</th>'+r.map((x,j)=>'<td style="background:rgba('+(i==j?'34,170,146':'223,92,64')+','+x/Math.max(1,...r)+')">'+x+'</td>').join('')+'</tr>').join('');
+rows.forEach(([s,y,d],i)=>choice.add(new Option('Slot '+s+' · '+(y??'?')+' → '+d,i)));
+choice.onchange=()=>{const [s,y,d,c,v,t]=rows[choice.selectedIndex],a=[...v].sort((a,b)=>b-a);
+duration.textContent='Slot '+s+' · '+c+' cycles · '+(c/50).toFixed(2)+' µs at 50 MHz';
+const stages=[['Conv1 + Pool1',t[0],t[1]],['Conv2 + Pool2',t[2],t[3]],['FC1',t[4],t[5]],['FC2',t[5],t[6]],['FC3',t[6],t[7]],['Decision',t[7],c]];
+timeline.innerHTML=stages.map(([label,start,end],i)=>{
+ const clocks=end-start;
+ const color=i<2?'#70e0c8':i<5?'#8db9ff':'#ffc663';
+ return '<div class="stage"><b>'+label+'</b><div class="track" title="Cycles '+start+' to '+end+'"><span style="background:'+color+';margin-left:'+100*start/c+'%;width:'+100*clocks/c+'%"></span></div><output>'+clocks+' cycles · '+(clocks/50).toFixed(2)+' µs</output></div>';
+}).join('');
+info.textContent='Prediction '+d+' · '+c+' clocks · gap '+(a[0]-a[1]);
+bars.innerHTML=v.map((x,i)=>'<p>'+i+' <meter min="'+a[9]+'" max="'+(a[0]+1)+'" value="'+x+'"></meter> '+x+'</p>').join('')};choice.onchange();
+if(rows.length===1000)info.after('Selector shows first 1,000 records.');
+if(maps.length){let k=0;for(let [w,n] of [[14,6],[5,16]]){let h=document.createElement('h2');h.textContent='Pooled channels · '+w+' × '+w;features.append(h);for(let i=0;i<n;i++){let b=document.createElement('canvas');b.width=b.height=w;let ctx=b.getContext('2d');for(let j=0;j<w*w;j++){let z=maps[k++];ctx.fillStyle='rgb('+[z,z,z]+')';ctx.fillRect(j%w,Math.floor(j/w),1,1)} features.append(b)}}}
+</script>
