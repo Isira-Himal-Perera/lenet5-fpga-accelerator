@@ -1,0 +1,136 @@
+\documentclass[11pt,a4paper]{report}
+\usepackage[margin=25mm]{geometry}
+\usepackage{amsmath,booktabs,longtable,array,graphicx,xcolor,tikz,listings,hyperref}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue}
+\definecolor{navy}{HTML}{173653}
+\definecolor{teal}{HTML}{087E83}
+\definecolor{amber}{HTML}{A65D13}
+\newcommand{\pending}[1]{\textcolor{amber}{[To verify: #1]}}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\lstset{basicstyle=\ttfamily\small,breaklines=true,frame=single,columns=fullflexible}
+\tikzset{blk/.style={draw=navy,rounded corners,fill=blue!5,align=center,minimum height=9mm,text width=31mm,font=\small},mem/.style={blk,fill=orange!12},cnn/.style={blk,fill=teal!12},arr/.style={-{Stealth},thick},bi/.style={{Stealth}-{Stealth},thick}}
+\begin{document}
+\begin{titlepage}\centering
+{\Large University of Moratuwa\\Department of Electronic and Telecommunication Engineering\par}\vspace{22mm}
+{\Huge\bfseries\color{navy} Design and Implementation of a RISC-V Controlled LeNet-5 Domain-Specific FPGA Accelerator\par}\vspace{8mm}
+{\Large Digital Systems Design -- Group Project Report\par}\vfill
+\begin{tabular}{ll}Wageesha Lenmini & 230375H\\Other group members & \pending{names and registration numbers}\\Supervisor & \pending{name}\\Module & \pending{module code}\end{tabular}\vfill December 2026
+\end{titlepage}
+\chapter*{Abstract}\addcontentsline{toc}{chapter}{Abstract}
+This project investigates a domain-specific convolutional neural network accelerator controlled by a generic RISC-V soft-core processor on an FPGA. The architecture separates programmable scheduling from specialized inference, using local weight storage, input buffering and dedicated memory-transfer logic to reduce unnecessary data movement. This report distinguishes the independent Wageesha V16 batch implementation from later V17-series designs. Previously reported V17.7 live-mode tests achieved agreement with the integer reference for ten frames, with a core inference duration of 3442 cycles. At 50 MHz this corresponds to 68.84 microseconds, excluding host communication. A local V17.9 compilation reported positive internal setup and hold slack; external memory timing and stored/replay operation require further validation. Direct shared-memory access by both processor and accelerator is assessed separately from processor-controlled transfers. The report provides a framework for reproducible system-level evaluation and individual contribution documentation.
+\tableofcontents\listoffigures\listoftables
+\chapter{Introduction}
+CNN inference involves repeated multiply--accumulate operations and movement of weights and activations. A general-purpose processor provides programmability but must execute instructions for these operations. A dedicated datapath can exploit locality and parallelism while a processor coordinates execution. The objective is not merely correct digit classification, but a balanced system whose computation, storage and communication costs are measurable.
+\section{Objectives} Design a programmable processor-controlled accelerator; minimize unnecessary memory transfers; assess a common memory accessible to both processing agents; verify numerical correctness; and evaluate latency, throughput, resource usage and timing.
+\section{Scope and evidence} The report uses the previously discussed architecture and test outputs. The complete repository and individual Git history have not been independently re-audited for this report. Version-specific claims must not be combined as if measured on one implementation. The V16 branch is preserved separately under \code{de2-115/v16_wageesha} (integration status to confirm). 
+\chapter{Requirements and design decisions}
+\begin{longtable}{p{.26\textwidth}p{.36\textwidth}p{.29\textwidth}}\toprule Requirement&Design response&Assessment\\\midrule
+Generic processor&PicoRV32 and memory-mapped commands&Implemented in discussed designs\\
+Domain accelerator&Dedicated CNN RTL&Implemented\\
+Reduced transfers&Local weights, activation storage and buffering&Quantitative traffic comparison pending\\
+Single shared memory&Processor-controlled memory subsystem&Direct common address space not established\\
+Systems performance&Cycle counters, batch tests, timing reports&Partial evidence available\\
+Verification&Integer reference and board tests&Live mode verified in V17.7; other modes pending\\\bottomrule\end{longtable}
+A design satisfying the single-memory requirement strictly would expose a common addressable region to CPU load/store operations and accelerator transactions, with arbitration, ownership and ordering rules. A command register that triggers a hardware memory transfer is not equivalent to direct processor access to that memory.
+\chapter{System architecture}
+\begin{figure}[ht]\centering
+\begin{tikzpicture}[node distance=9mm and 13mm]
+\node[blk](host){Host PC\\Python / Tcl};
+\node[blk,below=of host](jtag){JTAG / ISSP};
+\node[blk,below=of jtag](stream){Stream controller};
+\node[blk,left=of stream](cpu){PicoRV32\\MMIO decoder};
+\node[mem,right=of stream](dram){SDRAM controller};
+\node[mem,below=of dram](ext){External SDRAM};
+\node[cnn,below=of stream](buf){Input buffers};
+\node[cnn,below=of buf](core){CNN datapath};
+\node[mem,left=of core](rom){Weight ROM};
+\node[cnn,below=of core](res){Result registers};
+\node[mem,right=of res](sram){SRAM access / archive};
+\draw[bi](host)--(jtag);\draw[bi](jtag)--(stream);\draw[bi,dashed](cpu)--(stream);\draw[bi](stream)--(dram);\draw[bi](dram)--(ext);\draw[arr](stream)--(buf);\draw[arr](buf)--(core);\draw[arr](rom)--(core);\draw[arr](core)--(res);\draw[arr](res)--(sram);\draw[arr](res.west)--++(-7mm,0)|-(stream.south west);\draw[bi](sram.east)--++(5mm,0)|-(stream.east);
+\end{tikzpicture}\caption{Conceptual V17-series architecture; dashed connection denotes control/status. Result archival is coordinated by the stream controller.}\end{figure}
+The host prepares input and verifies output. The stream controller reconstructs packets, coordinates memory and exposes scheduling status. The processor issues commands rather than executing CNN arithmetic. The accelerator consumes local input and weights, generates logits and returns completion. The memory subsystem stores inputs and, in archived modes, results. This partition avoids software-driven per-pixel copies within the FPGA control plane.
+\section{Interface specification}
+\begin{longtable}{p{.25\textwidth}p{.29\textwidth}p{.37\textwidth}}\toprule Interface&Width / protocol&Purpose\\\midrule Host--FPGA&Serial JTAG; 256-bit logical ISSP&Commands, images, results\\CPU--decoder&32-bit native memory interface&Instruction and MMIO accesses\\Stream--SDRAM controller&25-bit logical word address; 32-bit write, 128-bit read&Request/acknowledge memory operations\\SDRAM physical&32-bit DQ, 13-bit address, 2-bit bank&External memory commands and data\\Stream--input buffer&128-bit row data; pixel address and enable&Local image loading\\CNN--controller&Launch, ready, done, scores&Inference coordination\\SRAM archive&\pending{pin and logical widths}&Result storage and retrieval\\\bottomrule\end{longtable}
+\chapter{CNN datapath}
+\section{Topology}
+\begin{figure}[ht]\centering\resizebox{\textwidth}{!}{\begin{tikzpicture}[node distance=5mm,blk/.append style={text width=22mm}]
+\node[blk](a){Input\\32$\times$32$\times$1};\node[cnn,right=of a](b){Conv1\\28$\times$28$\times$6};\node[blk,right=of b](c){Pool1\\14$\times$14$\times$6};\node[cnn,right=of c](d){Conv2\\10$\times$10$\times$16};\node[blk,right=of d](e){Pool2\\5$\times$5$\times$16};\node[cnn,right=of e](f){Dense\\120,84,10};\node[blk,right=of f](g){Argmax\\0--9};\foreach \x/\y in {a/b,b/c,c/d,d/e,e/f,f/g}{\draw[arr](\x)--(\y);}\end{tikzpicture}}\caption{Conceptual LeNet-5 topology; confirm exact connectivity, pooling and activation against RTL.}\end{figure}
+For a convolution output channel $o$, the arithmetic is
+\[y_{o,i,j}=b_o+\sum_{c}\sum_{u=0}^{4}\sum_{v=0}^{4}w_{o,c,u,v}x_{c,i+u,j+v}.\]
+A line buffer permits overlapping windows to reuse pixels. Local ROM supplies weights without repeated external fetches. Fixed-point requantization maps accumulator values to the representation expected by the next stage. Exact bit widths, rounding, saturation and activation functions must be extracted from the version-specific RTL and reference model.
+\section{Workload estimate} For dense convolution connectivity, Conv1 requires $28^2\cdot6\cdot25=117600$ MACs and Conv2 requires $10^2\cdot16\cdot6\cdot25=240000$ MACs. Dense layers require $400\cdot120+120\cdot84+84\cdot10=58920$ MACs. Total conceptual workload is 416520 MACs; this is not a measured operation count and may differ for sparse connectivity or optimized arithmetic.
+\section{RTL organization} Relevant files include \code{conv1.sv}, \code{conv2.sv}, \code{conv_stage.sv}, \code{line_buffer_5x5.sv}, \code{pool_2x2.sv}, \code{dense.sv} and \code{core.sv}. Document actual pipeline stages, parallel lane counts and local memory sizes from the selected revision. \pending{RTL-derived per-layer resource and latency table}.
+\chapter{Generic processor integration}
+PicoRV32 is a configurable RISC-V soft core suitable for control-oriented workloads. Its native memory interface exposes valid, ready, address, write data, read data and byte strobes. In the discussed V17.9 scheduler, address decoding is custom, not AXI or Avalon. The processor polls status and writes commands; dedicated logic handles data movement and inference.
+\begin{table}[ht]\centering\caption{V17.9 scheduler MMIO map}\begin{tabular}{lll}\toprule Address&Access&Function\\\midrule 0x100&R&RUN\\0x104&R&FIRST slot\\0x10C&R&IDLE\\0x110&W&FETCH\\0x114&W&LAUNCH\\0x118&R&COMPLETED\\0x11C&W&SPILL\\\bottomrule\end{tabular}\end{table}
+\begin{figure}[ht]\centering\begin{tikzpicture}[node distance=5mm,dec/.style={diamond,draw=navy,aspect=2,align=center,font=\small,inner sep=1pt}]
+\node[blk](s){Read RUN};\node[dec,below=of s](r){Run?};\node[blk,below=of r](f){Read slot; FETCH};\node[dec,below=of f](i){Ready?};\node[blk,below=of i](l){LAUNCH};\node[dec,below=of l](d){Complete?};\node[blk,below=of d](p){SPILL / retire};
+\draw[arr](s)--(r);\draw[arr](r)--node[right]{Yes}(f);\draw[arr](f)--(i);\draw[arr](i)--node[right]{Yes}(l);\draw[arr](l)--(d);\draw[arr](d)--node[right]{Yes}(p);\draw[arr](r.east)--++(12mm,0) node[above]{No}|-(s.east);\draw[arr](i.east)--++(12mm,0) node[above]{No}|-([yshift=2mm]i.north);\draw[arr](d.east)--++(12mm,0) node[above]{No}|-([yshift=2mm]d.north);\draw[arr](p.west)--++(-20mm,0)|-(s.west);
+\end{tikzpicture}\caption{Conceptual polling and scheduling loop for the V17.9 control processor.}\end{figure}
+\section{Firmware distinction} The independent V16 branch includes \code{scheduler.c}, \code{firmware.ld}, \code{firmware.py} and \code{rom/scheduler.hex}. The later scheduler uses a compact instruction sequence and register decoder. These are distinct implementations; the presence of a file does not establish its exact behavior or individual authorship.
+\begin{lstlisting}[caption={Illustrative scheduling pseudocode, not verbatim firmware}]
+while (true) {
+    if (!read(RUN)) continue;
+    slot = read(FIRST);
+    write(FETCH, slot);
+    while (!read(IDLE)) {}
+    write(LAUNCH, slot);
+    while (!read(COMPLETED)) {}
+    write(SPILL, slot);
+}
+\end{lstlisting}
+\chapter{Memory organization and data movement}
+External SDRAM stores input frames, while external SRAM can archive results. On-chip buffers and weight ROM serve the computation datapath. In the V17-series protocol a grayscale image occupies 1024 bytes. A 128-bit row transfer carries 16 pixels, requiring 64 row writes per image. Compact and full result records occupy 16 and 64 bytes respectively.
+\section{Transfer accounting} For a stored image, the logical external input traffic includes a 1024-byte write and a 1024-byte read, excluding protocol and controller overhead. Live mode can avoid the SDRAM read for inference by directly filling a local buffer, but still writes SDRAM and waits for acknowledgement. Thus the ideal input-side traffic reduction relative to stored execution is 50 percent under these assumptions, not a measured total-system reduction.
+\section{Double buffering}\begin{figure}[ht]\centering\begin{tikzpicture}[x=1.7cm,y=.65cm]
+\foreach \y/\t in {3/Upload,2/Buffer A,1/Buffer B,0/CNN}{\node[anchor=east] at (0,\y+.3){\t};}
+\foreach \x/\y/\t in {0/3/I0,1/3/I1,2/3/I2,0/2/Fill 0,1/2/Read 0,2/2/Fill 2,3/2/Read 2,1/1/Fill 1,2/1/Read 1,1/0/Infer 0,2/0/Infer 1,3/0/Infer 2}{\draw[fill=teal!15] (\x,\y) rectangle ++(.95,.6) node[midway,font=\small]{\t};}\draw[arr](0,-.4)--(4,-.4) node[right]{Time};\end{tikzpicture}\caption{Illustrative overlap; intervals are not measured.}\end{figure}
+Buffer ownership must prevent a producer from overwriting an image still being consumed. Backpressure and completion tracking coordinate reuse. For a pipeline with upload time $T_u$, inference time $T_c$ and retirement time $T_r$, ideal steady-state period is bounded below by $\max(T_u,T_c,T_r)$ if stages are independent; shared resources may increase this period.
+\section{Shared-memory compliance} A future common-memory design could use a CPU address decoder and accelerator master connected to an arbiter and one SDRAM controller. A descriptor queue would identify input and output addresses, and completion flags would establish ownership. This is a proposed extension, not an implemented feature. Measure arbitration stalls, traffic and throughput before claiming improvement.
+\chapter{Host communication and execution}
+The V17-series host uses Python to serialize input frames and invokes Quartus STP Tcl for JTAG transfers. A 256-bit logical packet contains a sequence byte, length byte and up to 30 payload bytes. A 1024-byte frame needs $\lceil1024/30\rceil=35$ image packets, excluding headers and acknowledgements. The physical JTAG link is serial; the logical packet width is not a physical parallel bus.
+\section{Operating modes}\begin{tabular}{p{.18\textwidth}p{.69\textwidth}}\toprule Live&Direct buffer loading, SDRAM write, inference, direct result return.\\Stored&Upload to SDRAM, fetch into buffer, inference, archive results.\\Replay&Reuse previously stored images without new image upload.\\\bottomrule\end{tabular}
+\section{Controller state organization} The discussed V17.9 stream controller includes HEADER, PARSE, UPLOAD, EXEC, LIVE, WAIT\_WRITE, DRAIN, REJECT and diagnostic states. The memory controller tracks FREE, WRITE, READ and UNPACK. The processor scheduler and these FSMs cooperate; neither substitutes for the CNN computation control. Exact transitions should be annotated from the selected RTL revision.
+\chapter{FPGA implementation and timing}
+The workflow is RTL preparation, Platform Designer generation, synthesis, fitting, TimeQuest analysis and SOF programming. At 50 MHz the period is 20 ns. A simplified setup constraint is
+\[T_{clk}\ge t_{cq,max}+t_{comb,max}+t_{setup}+t_{uncertainty}.\]
+Hold analysis separately checks minimum path delay and clock relationships. Positive slack indicates the analyzed constraint is met, not that omitted constraints are satisfied.
+\begin{table}[ht]\centering\caption{Previously reported local V17.9 internal timing results}\begin{tabular}{lr}\toprule Clock&50 MHz\\Worst setup slack&+2.035 ns\\Worst hold slack&+0.129 ns\\Total negative slack&0 ns\\External memory audit&Pending\\\bottomrule\end{tabular}\end{table}
+The V17.9 SDRAM read-capture edge was changed to investigate read stability. Nominal capture timing changes must be evaluated against actual clock phase, memory-device timing, PCB delays and setup/hold requirements. The local timing audit reported missing bounds or stale constraints; verified external bounds are required before external signoff.
+\section{Resource utilization}\begin{tabular}{ll}\toprule Logic elements&\pending{Fitter report}\\Registers&\pending{Fitter report}\\Embedded memory bits&\pending{Fitter report}\\DSP blocks&\pending{Fitter report}\\Maximum frequency&\pending{TimeQuest report}\\\bottomrule\end{tabular}
+\chapter{Verification and validation}
+Verification must compare all integer logits as well as predicted class. Classification accuracy measures agreement with ground truth; numerical agreement measures equivalence to the software reference. These metrics are not interchangeable.
+\begin{longtable}{p{.28\textwidth}p{.34\textwidth}p{.29\textwidth}}\toprule Test&Expected outcome&Evidence/status\\\midrule V17.7 live batch&Ten frames, correct reference logits and duration&Previously reported PASS 10 frames\\V17.9 compile&SOF generated&Previously reported successful\\V17.9 JTAG access&ISSP instance discovered&Earlier test failed; retest required\\Stored/replay&Stable reference logits&Pending physical validation\\External timing&All required I/O constraints met&Pending verified bounds\\V16 relocated build&Build and tests reproduce original&Pending\\\bottomrule\end{longtable}
+\section{Reproduction commands} From the appropriate V17-series version directory, after programming the matching SOF and validating board access:
+\begin{lstlisting}
+jtagconfig -n
+py -3 board_test.py --count 10 --live
+\end{lstlisting}
+For the independent V16 branch, consult its README and scripts before running tests. Do not assume V17.9 command-line options apply to V16.
+\chapter{System performance evaluation}
+\section{Core latency and throughput} The reported V17.7 core duration is 3442 cycles. At 50 MHz,
+\[T_c=3442/(50\times10^6)=68.84\ \mu\mathrm{s},\qquad R_{core}=1/T_c\approx14526\ \mathrm{images/s}.\]
+This is a theoretical core-only rate, not host-inclusive throughput. For $N$ completed images and measured wall time $T$, $R_{system}=N/T$. For comparable baseline and optimized tests, improvement is $100(R_{opt}-R_{base})/R_{base}$ percent.
+\section{Measurement methodology} Record version, clock, input count, mode, tool version and start/end events. Measure host preparation, upload, memory fetch, scheduling, inference and result retrieval separately. Use repeated runs and report variability. A retirement counter alone is insufficient to infer host wall-clock duration without a defined start event.
+\begin{longtable}{p{.34\textwidth}p{.25\textwidth}p{.31\textwidth}}\toprule Metric&Value&Scope\\\midrule Core cycles&3442&V17.7 live\\Core latency&68.84 us&Calculated at 50 MHz\\Core-only rate&14526 images/s&Theoretical\\V15 batch throughput&\pending{baseline log}&Simulation\\V16 batch throughput&\pending{profile CSV}&Simulation\\V16 MNIST accuracy&\pending{evaluation log}&Ground-truth accuracy\\Host-inclusive rate&\pending{wall-clock test}&Physical board\\Per-layer latency&\pending{counter output}&Version-specific\\CPU-only speedup&\pending{comparable baseline}&Not established\\\bottomrule\end{longtable}
+\section{Bottleneck analysis} JTAG packet transactions and acknowledgements can dominate host-inclusive time even when the CNN is fast. Quantify this with measured upload and download times. Memory bandwidth should be computed from actual transferred bytes divided by transfer duration, not from the bus width alone. Resource and energy efficiency require separate measurements.
+\chapter{Design evolution and individual contributions}
+The independent V16 batch branch adds firmware, memory models, evaluation and quantization scripts, experimental outputs and validation documents. Later V17-series versions use a streaming design; V17.7 live operation was verified and V17.9 investigates memory capture timing. These are not automatically a linear merge of all features.
+\section{Individual contribution table}
+The following is a proposed evidence inventory for Wageesha Lenmini, not a certified authorship record. Confirm each row with Git history and team agreement.
+\begin{longtable}{p{.23\textwidth}p{.36\textwidth}p{.32\textwidth}}\toprule Area&Proposed contribution / evidence files&Outcome or verification\\\midrule Processor integration&\code{rv_control.sv}, \code{picorv32.v}&Integration and configuration; open-source core not individually authored\\Firmware&\code{scheduler.c}, \code{firmware.py}, \code{firmware.ld}&\pending{ownership and tests}\\Memory and batch&\code{batch.sv}, \code{dram.sv}, \code{memory_model.sv}&\pending{ownership and measured traffic}\\Host interface&\code{transfer.tcl}, \code{test_host.py}&\pending{individual changes}\\Profiling&\code{evaluate.py}, \code{results/profile.csv}&\pending{measured outcomes}\\Quantization&\code{qat.py}, \code{export_qat.py}&\pending{experiment results and ownership}\\Verification&\code{tb.sv}, \code{verify_rom.py}, \code{rtl_mnist.py}&\pending{test evidence}\\Documentation&\code{README.md}, \code{RESULTS.md}, \code{VALIDATION.md}&\pending{authorship}\\\bottomrule\end{longtable}
+\begin{longtable}{p{.23\textwidth}p{.23\textwidth}p{.23\textwidth}p{.22\textwidth}}\toprule Member / ID&Responsibility&Implementation&Evidence / outcome\\\midrule Wageesha Lenmini / 230375H&See evidence inventory&V16 branch contribution&Confirm with Git history\\\pending{member}&\pending{role}&\pending{files}&\pending{tests}\\\pending{member}&\pending{role}&\pending{files}&\pending{tests}\\\pending{member}&\pending{role}&\pending{files}&\pending{tests}\\\bottomrule\end{longtable}
+\chapter{Limitations and future work}
+Complete external timing constraints and stored/replay validation. Establish a shared address space with explicit CPU and accelerator access, arbitration and synchronization if required by the project specification. Profile host communication, explore higher-bandwidth interfaces, and compare the resource cost of processor scheduling against a dedicated FSM. Rebuild the relocated V16 implementation to detect hardcoded paths. Obtain comparable CPU-only performance and power measurements before claiming speedup or energy savings.
+\chapter{Conclusion}
+The project demonstrates the architectural separation of programmable control and dedicated CNN computation. Local buffering and weight storage provide mechanisms for reducing data movement, while reported live-mode tests establish a limited physical correctness result. Internal timing results are positive for the reported V17.9 compilation, but external timing and unified shared-memory compliance remain open. System performance should be judged using reproducible end-to-end measurements rather than core latency alone.
+\appendix
+\chapter{Evidence checklist}
+\begin{itemize}\item Exact Git commit IDs for each evaluated version.\item V16 README, RESULTS, VALIDATION and profile CSV.\item Quartus Fitter and TimeQuest reports.\item External memory datasheets and verified delay constraints.\item Simulation logs and physical board captures.\item Individual Git history and confirmed contribution table.\end{itemize}
+\begin{thebibliography}{9}
+\bibitem{lenet} Y. LeCun et al., ``Gradient-based learning applied to document recognition,'' Proceedings of the IEEE, vol. 86, no. 11, 1998.
+\bibitem{pico} PicoRV32 project, \url{https://github.com/YosysHQ/picorv32}.
+\bibitem{repo} Group project repository, \url{https://github.com/Isira-Himal-Perera/lenet5-fpga-accelerator}. Record exact evaluated commit IDs before submission.
+\end{thebibliography}
+\end{document}
