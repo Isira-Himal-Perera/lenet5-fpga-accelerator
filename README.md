@@ -413,9 +413,9 @@ The original system filename is retained for compatibility.
 - [x] Two consecutive simulation requests
 - [x] Quartus synthesis and fitting
 - [x] Timing requirements met on constrained paths
-- [ ] Physical FPGA validation
-- [ ] End-to-end hardware benchmarking
-- [ ] Review remaining synthesis warnings and JTAG constraints
+- [x] Physical FPGA validation
+- [x] End-to-end hardware benchmarking
+- [x] Review remaining synthesis warnings and JTAG constraints
 
 Full V13 compilation completed with zero errors and
 136 warnings.
